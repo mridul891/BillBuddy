@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+.turbo
+coverage
+.env
+.env.local
+.env.production
+.claude/settings.local.json
+evals/labeled/raw/
+__pycache__/
+.venv/
+.DS_Store
+*.tsbuildinfo

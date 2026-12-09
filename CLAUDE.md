@@ -1,0 +1,62 @@
+# BillBuddy
+
+AI bookkeeping copilot for Indian freelancers and small shops. Users upload bill photos/PDFs (web or Telegram); a worker extracts vendor, GSTIN, line items and GST split with a vision LLM, validates it with plain code, reconciles against bank statements, and exports a monthly summary for their CA.
+
+Full PRD and architecture: @docs/PRD.md
+
+## Status
+
+Day 1. Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. db/ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
+
+## Architecture (one line each)
+
+- `apps/web` - Next.js 15 App Router on Vercel. UI, auth (Better Auth), route handlers, ask-your-books agent. Never calls the LLM for extraction.
+- `apps/worker` - Node service on Railway. BullMQ processors: `extract-bill`, `validate-bill`, `parse-statement`, `reconcile`, `build-export`.
+- `packages/core` - pure TypeScript: Zod schemas, GST validation, money utils, matching logic. No I/O, no framework imports.
+- `packages/db` - Drizzle schema, migrations, read-only agent views.
+- `packages/ai` - versioned prompts, extraction calls (Vercel AI SDK), agent tools, model config.
+- `packages/ui` - shared shadcn/ui components.
+- `evals/` - labeled bills + `run_eval.py` (Python).
+
+Flow: browser uploads straight to R2 via signed URL -> `POST /api/bills` enqueues `extract-bill` -> worker extracts, logs `extraction_runs`, validates -> bill becomes `ready` or `needs_review`.
+
+## Commands
+
+```bash
+bun install
+docker compose up -d        # postgres+pgvector, redis, minio
+bun run dev                    # all apps via turbo
+bun run lint && bun run typecheck && bun run test
+bun --filter @billbuddy/db db:generate   # after schema changes
+bun --filter @billbuddy/db db:migrate
+python evals/run_eval.py    # extraction accuracy report
+```
+
+Bun is the package manager only; Next.js, the worker (tsx) and Vitest run on Node. Always use `bun run test` / `bun run build`: plain `bun test` and `bun build` are Bun's own test runner and bundler, not our scripts.
+
+## Rules that matter
+
+- **Money is integer paise (`bigint`/`number` of paise). Never floats.** Convert only at the UI edge.
+- Every DB query is scoped by `workspace_id` taken from the session, never from the request body.
+- GST and matching logic lives in `packages/core` as pure functions with unit tests. Write the test first for any tax rule.
+- The LLM reads the bill; code decides whether to trust it. Never "fix" a validation failure by loosening validation.
+- Prompts are versioned files (`packages/ai/prompts/extract.v1.ts`). Changing a prompt = new version file, never edit a used version in place.
+- Every LLM call writes an `extraction_runs` row (model, prompt_version, tokens, cost_paise, latency_ms).
+- Jobs must be idempotent: running one twice gives the same result.
+- No bill contents, images or GSTINs in logs, Sentry or Langfuse payloads. IDs and counts only.
+- Ask-your-books agent: SELECT only on `v_bills` / `v_bill_items`, parsed with a SQL parser, LIMIT 200, 5s timeout, workspace id set server-side.
+
+## Code style
+
+- TypeScript strict. No `any`; use `unknown` + Zod parse at boundaries.
+- Server Actions for simple form saves; Route Handlers for everything the worker, bot or uploads touch.
+- Named exports. Files kebab-case. React components PascalCase.
+- Errors: throw typed errors from `packages/core/errors.ts`; route handlers map them to HTTP codes.
+- Keep components small; data fetching in server components, interactivity in client components.
+
+## Working with me
+
+- I am building this to learn and to show in interviews. Before writing a big chunk, give a short plan and wait for my OK.
+- Explain non-obvious decisions in 1-2 lines (why this approach, what the trade-off is).
+- Prefer small commits that each do one thing. Use conventional commit messages.
+- After finishing a task, tick it off in the week checklist in docs/PRD.md.
