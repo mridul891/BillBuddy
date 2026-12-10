@@ -21,18 +21,28 @@ cp .env.example .env        # fill in keys
 docker compose up -d
 echo "s3.bucket.create -name bills" | docker compose exec -T s3 weed shell   # once
 bun install
+npx skills install          # restores the design skills pinned in skills-lock.json (gitignored, D28)
+bun --filter @billbuddy/db db:migrate
+bun run dev                 # http://localhost:3000
 ```
+
+### Google sign-in
+
+Sign-in is Google only (D26). To sign in locally, create an OAuth client in Google Cloud Console
+(APIs & Services -> Credentials -> OAuth client ID -> Web application) with the redirect URI
+`http://localhost:3000/api/auth/callback/google`, then set `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` in `.env`. Without them, `/sign-in` shows a setup note instead of the button.
 
 ## Claude Code in this repo
 
-| What           | Where                         | Use                                                                                      |
-| -------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
-| Project memory | `CLAUDE.md` + one per package | Loaded automatically; holds rules like "money is paise"                                  |
-| Settings       | `.claude/settings.json`       | Allowed/blocked commands, hooks                                                          |
-| Hooks          | `.claude/hooks/`              | Block edits to `.env`, lockfile, old migrations, locked prompts; auto-format after edits |
-| Skills         | `.claude/skills/`             | `/feature F3`, `/db-change`, `/eval`, `/commit`, `/progress`                             |
-| Subagents      | `.claude/agents/`             | `code-reviewer`, `gst-tester`, `security-reviewer`                                       |
-| MCP            | `.mcp.json`                   | Context7 for up-to-date library docs (approve on first run)                              |
+| What           | Where                         | Use                                                                                                  |
+| -------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Project memory | `CLAUDE.md` + one per package | Loaded automatically; holds rules like "money is paise"                                              |
+| Settings       | `.claude/settings.json`       | Allowed/blocked commands, hooks                                                                      |
+| Hooks          | `.claude/hooks/`              | Block edits to `.env`, lockfile, old migrations, locked prompts; auto-format after edits             |
+| Skills         | `.claude/skills/`             | `/feature F3`, `/db-change`, `/eval`, `/commit`, `/progress`; design skills via `npx skills install` |
+| Subagents      | `.claude/agents/`             | `code-reviewer`, `gst-tester`, `security-reviewer`                                                   |
+| MCP            | `.mcp.json`                   | Context7 for up-to-date library docs (approve on first run)                                          |
 
 Personal overrides go in `.claude/settings.local.json` (gitignored).
 

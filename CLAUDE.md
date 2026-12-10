@@ -7,7 +7,7 @@ Build log and decision records (what was done, why, alternatives): @docs/DECISIO
 
 ## Status
 
-Day 2. Local infra up (Docker Compose), CI green. Drizzle schema (Week 1 tables) migrated locally. F1 done: email sign-in, workspace per user, `requireWorkspace()` / `requireApiWorkspace()` in apps/web/src/server/session.ts. `bun run test` needs Docker up (web DB tests use `billbuddy_test`). Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
+Day 2. Local infra up (Docker Compose), CI green. Drizzle schema (Week 1 tables) migrated locally. F1 done: Google-only sign-in (D26; needs `GOOGLE_CLIENT_ID`/`SECRET` in `.env`), workspace per user, `requireWorkspace()` / `requireApiWorkspace()` in apps/web/src/server/session.ts. `bun run test` needs Docker up (web DB tests use `billbuddy_test`). Monorepo scaffolded: Web pages: landing (autosend-style look D30, Space Grotesk + DM Sans D32, stageshow bento D33) with a live bill demo, `/sign-in`, `/app` shell with bills empty state, 404, error. Motion tokens in packages/ui globals.css (D27). Design skills are gitignored; restore with `npx skills install` (D28), BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
 
 ## Architecture (one line each)
 

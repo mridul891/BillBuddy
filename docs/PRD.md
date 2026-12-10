@@ -50,7 +50,7 @@ TypeScript everywhere; Python only for `evals/run_eval.py`.
 
 | ID  | Pri | Feature                 | Acceptance criteria                                                                                      |
 | --- | --- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| F1  | P0  | Auth + workspace        | Email/Google sign-in; every query scoped to workspace                                                    |
+| F1  | P0  | Auth + workspace        | Google sign-in only (D26); every query scoped to workspace                                               |
 | F2  | P0  | Bill upload             | JPG/PNG/HEIC/PDF <= 10 MB; direct upload to R2; "Processing" within 1 s                                  |
 | F3  | P0  | AI extraction           | Matches Zod schema; per-field confidence; < 30 s p95                                                     |
 | F4  | P0  | Validation              | GSTIN format+checksum; items + tax = total (+-Rs 1); duplicates; failures -> review                      |
@@ -138,7 +138,8 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Monorepo scaffold (web, worker, core, db, ai, ui; turbo lint/typecheck/test)
 - [x] Docker Compose up + CI green on GitHub
 - [x] Drizzle schema + migrations
-- [x] Better Auth with workspaces (F1) (Google sign-in built; needs OAuth keys to test)
+- [x] Better Auth with workspaces (F1): Google only (needs OAuth keys to test by hand)
+- [x] Landing, sign-in, app shell, 404 and error pages
 - [ ] Signed upload to R2, files + bills rows, extract-bill job
 - [ ] Extraction with Zod schema; extraction_runs logging
 - [ ] GST validation in packages/core with unit tests
