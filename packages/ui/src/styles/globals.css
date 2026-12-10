@@ -41,7 +41,7 @@
   --sidebar-accent-foreground: oklch(0.21 0.06 268);
   --sidebar-border: oklch(0.92 0 0);
   --sidebar-ring: oklch(0.46 0.22 266);
-  --font-sans: var(--font-geist-sans), Geist, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
   --shadow-color: oklch(0.2571 0.1161 272.24);
@@ -107,7 +107,7 @@
   --sidebar-accent-foreground: oklch(0.92 0.04 272);
   --sidebar-border: oklch(0.26 0 0);
   --sidebar-ring: oklch(0.46 0.22 266);
-  --font-sans: var(--font-geist-sans), Geist, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
   --shadow-color: oklch(0.2571 0.1161 272.24);
@@ -161,8 +161,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans), Geist, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
+  --font-heading: var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --radius: 0.5rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
@@ -213,5 +214,150 @@
   body {
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
+  }
+  /* Headings in Space Grotesk with tight tracking, as on notyetlaunched.xyz (D32). */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.03em;
+  }
+}
+
+/*
+ * Motion tokens, from the transitions.dev scale. Every transition in the app reads these,
+ * so timing stays consistent and can be tuned in one place. See docs/DECISIONS.md (D27).
+ */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dropdown-open-dur: 180ms;
+  --dropdown-close-dur: 150ms;
+  --dropdown-pre-scale: 0.97;
+  --dropdown-closing-scale: 0.99;
+  --enter-dur: 400ms;
+  --enter-step: 50ms;
+  --enter-distance: 8px;
+}
+
+@keyframes t-dropdown-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--dropdown-pre-scale));
+  }
+}
+
+@keyframes t-dropdown-out {
+  to {
+    opacity: 0;
+    transform: scale(var(--dropdown-closing-scale));
+  }
+}
+
+/* Landing demo: scan line over the bill, pulsing status dot, status word swap, bill arrival. */
+@keyframes t-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(260px);
+  }
+}
+
+@keyframes t-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes t-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes t-bill-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-1deg);
+  }
+}
+
+@keyframes t-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes t-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* One-time entrance for a page's hero: a short rise, never on scroll. */
+@keyframes t-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-distance));
+  }
+}
+
+@layer components {
+  /* Menus grow from their trigger (Radix sets the origin); closing is shorter and smaller. */
+  .t-dropdown[data-state="open"] {
+    animation: t-dropdown-in var(--dropdown-open-dur) var(--ease-out);
+  }
+  .t-dropdown[data-state="closed"] {
+    animation: t-dropdown-out var(--dropdown-close-dur) var(--ease-out) forwards;
+  }
+
+  /* Hero entrance; children stagger by 100ms via --i. */
+  .t-enter {
+    animation: t-enter var(--enter-dur) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--enter-step));
+  }
+
+  /* Functional pages (sign-in, 404, error): shorter, smaller rise. */
+  .t-enter-sm {
+    --enter-dur: 300ms;
+    --enter-distance: 4px;
+  }
+
+  [data-paused="true"] .t-pulse,
+  [data-paused="true"] .t-scan,
+  [data-paused="true"] .t-swap {
+    animation-play-state: paused;
+  }
+
+  .t-scan {
+    animation: t-scan 900ms linear 150ms both;
+  }
+  .t-pulse {
+    animation: t-pulse 1.2s ease-in-out infinite;
+  }
+  .t-swap {
+    display: inline-block;
+    animation: t-swap 250ms var(--ease-out);
+  }
+  .t-bill-in {
+    animation: t-bill-in 500ms var(--ease-out);
+  }
+
+  /* Reduced motion: no movement; entrances become a short fade, loops stop. */
+  @media (prefers-reduced-motion: reduce) {
+    .t-dropdown[data-state="open"],
+    .t-enter,
+    .t-bill-in {
+      animation: t-fade 200ms ease both;
+    }
+    .t-dropdown[data-state="closed"] {
+      animation: t-fade-out 150ms ease forwards;
+    }
+    .t-scan,
+    .t-pulse,
+    .t-swap {
+      animation: none;
+    }
   }
 }

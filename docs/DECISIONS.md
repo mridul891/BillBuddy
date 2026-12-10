@@ -14,21 +14,31 @@ How to use it:
 
 ## Build log
 
-| Date       | Step                                                                                               | Decisions  |
-| ---------- | -------------------------------------------------------------------------------------------------- | ---------- |
-| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config             | -          |
-| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo | D1, D2, D4 |
-| 2026-12-09 | Raised Node from 20 to 22                                                                          | D3         |
-| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                  | D5, D6     |
-| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                    | D7         |
-| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B  | D8         |
-| 2026-12-09 | Switched package manager from pnpm to Bun                                                          | D9         |
-| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                    | D10        |
-| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                         | -          |
-| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                         | -          |
-| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS              | D11, D12   |
-| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                      | -          |
-| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL      | D13-D18    |
+| Date       | Step                                                                                                       | Decisions  |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
+| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                     | -          |
+| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo         | D1, D2, D4 |
+| 2026-12-09 | Raised Node from 20 to 22                                                                                  | D3         |
+| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                          | D5, D6     |
+| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                            | D7         |
+| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B          | D8         |
+| 2026-12-09 | Switched package manager from pnpm to Bun                                                                  | D9         |
+| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                            | D10        |
+| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                                 | -          |
+| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                                 | -          |
+| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                      | D11, D12   |
+| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                              | -          |
+| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL              | D13-D18    |
+| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages    | D19-D25    |
+| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                                 | D24        |
+| 2026-12-10 | Sign-in is Google only: email/password removed, sign-up page deleted, tests use Better Auth `testUtils`    | D26        |
+| 2026-12-10 | Installed 5 design skill packs (gitignored, pinned in `skills-lock.json`)                                  | D28        |
+| 2026-12-10 | Motion tokens + entrance/dropdown/press animations in `packages/ui`                                        | D27        |
+| 2026-12-10 | Pages: landing (live bill demo), Google sign-in, app shell with avatar menu, bills empty state, 404, error | D28, D29   |
+| 2026-12-10 | Three parallel reviews (interface, motion, viewport) and their fixes                                       | D31        |
+| 2026-12-10 | Restyled landing, sign-in and 404 after autosend.com: paper ground, hairline panels, serif display         | D30        |
+| 2026-12-10 | Fonts: Space Grotesk headings/buttons + DM Sans body, app-wide, after notyetlaunched.xyz                   | D32        |
+| 2026-12-10 | Landing #02 rebuilt as a stageshow bento (hero checks tile, stat, component, object, collection)           | D33        |
 
 ---
 
@@ -88,7 +98,7 @@ How to use it:
 
 - **Decision:** `components.json` in both `apps/web` and `packages/ui`, so `bunx shadcn add <x>` run from `apps/web` writes components into the shared package. The theme CSS lives in `packages/ui/src/styles/globals.css`.
 - **Why:** Any future app (admin, CA portal) reuses the same components and theme.
-- **Gotcha found:** The shadcn CLI wrote `import { cn } from "cn"` and installed a separate `cn` package. Fixed to import the project's own `@billbuddy/ui/lib/utils` so there is one `cn()`.
+- **Gotcha found:** The shadcn CLI wrote `import { cn } from "cn"` and installed a separate `cn` package. Fixed to import the project's own `@billbuddy/ui/lib/utils` so there is one `cn()`. **Superseded by D25.**
 - **Perf:** `experimental.optimizePackageImports` for `radix-ui` and `lucide-react` cut the home page JS from 80.9 kB to 127 B, because these packages re-export everything from one entry file.
 
 ### D9. Bun as the package manager (Node stays the runtime)
@@ -166,3 +176,145 @@ How to use it:
 - **Decision:** `0000_extensions.sql` (custom) runs `CREATE EXTENSION IF NOT EXISTS` for `pg_trgm` and `vector`; `0001_init.sql` is generated. `packages/db/drizzle/` is in `.prettierignore`.
 - **Why:** drizzle-kit doesn't emit `CREATE EXTENSION`, and the trigram index in 0001 needs `pg_trgm` to exist first. Prettier (run by the format hook) would rewrite the snapshot JSON, and applied migrations must stay byte-identical.
 - **Process note:** The init migration was regenerated once (for D17) before it had ever been applied or committed. After the first apply, migrations are never edited, only added.
+
+### D19. Workspace created right after sign-up, with a self-healing fallback
+
+- **Decision:** Better Auth's `databaseHooks.user.create.after` calls `ensureWorkspace()`, which creates a workspace with the user as owner. Every authenticated request also calls `ensureWorkspace()`.
+- **Why the fallback:** The hook runs after the user row is saved. If it failed (DB blip), the user would exist with no workspace and every page would break. Calling the same idempotent function on each request repairs that automatically.
+- **Why an advisory lock:** The fast path is a plain read. Only when no workspace exists does it take `pg_advisory_xact_lock` keyed on the user id, re-check, then create. Without the lock, two simultaneous first requests could both see "none" and create two workspaces. Tested: 10 concurrent calls create exactly one.
+- **Alternatives:** A unique constraint on `workspace_members.user_id` (would block CAs belonging to many workspaces, F13); creating the workspace inside Better Auth's own transaction (not exposed by its hooks).
+- **Which workspace:** Owners' own workspace first, then the oldest. F13 will add a switcher.
+
+### D20. `workspaceId` comes only from the session
+
+- **Decision:** `getRequestContext()` in `apps/web/src/server/session.ts` is the only source of `workspaceId`. Pages call `requireWorkspace()` (redirects to /sign-in), route handlers call `requireApiWorkspace()` (throws `UnauthenticatedError`). `handleRoute()` turns typed errors into JSON with the status from `toHttpStatus()` in core.
+- **Why:** Tenant isolation can't depend on every handler remembering to check a client-supplied id. If the id never comes from the client, it can't be forged.
+- **Also:** The sign-up Zod schema runs on the server too, in a Better Auth `before` hook on `/sign-up/email`. The form's check is only for instant feedback.
+- **Verified:** route test where two users each get only their own workspace; 401 with no cookie and with a forged cookie.
+
+### D21. Root `.env` loaded by `env.ts` with `process.loadEnvFile`
+
+- **Context:** Next.js only reads `.env` files from `apps/web`; ours is at the repo root (shared with the worker and drizzle-kit).
+- **Decision:** `apps/web/src/server/env.ts` calls Node's `process.loadEnvFile("../../.env")` before validating with Zod. Node never overrides variables that are already set, so Vercel/CI values win.
+- **What didn't work (worth knowing):**
+  - `loadEnvConfig` from `@next/env` in `next.config.ts`: Next resets `process.env` to its startup snapshot when it reloads env files, wiping the values. Even `updateInitialEnv` didn't survive Turbopack's server module evaluation.
+  - `@next/env` is CommonJS: a named import breaks under native ESM (Vitest), while a default import breaks in `next.config.ts` (which Next compiles to CommonJS).
+- **Alternatives:** A symlink `apps/web/.env -> ../../.env` (every developer has to create it; breaks on Windows); `dotenv-cli` wrapping `next dev` (one more dependency).
+
+### D22. No email verification or password reset yet (superseded by D26)
+
+- **Decision:** `requireEmailVerification: false`; no reset flow.
+- **Why:** Both need an email provider, and the stack doesn't have one yet. Blocking F1 on choosing one would delay every later feature.
+- **Risk:** Someone can sign up with an email they don't own. Acceptable for a pre-launch build with no shared data between users; must be fixed before onboarding real users (Week 3).
+
+### D23. Middleware is an optimistic redirect; sign-in hardening
+
+- **Decision:** `middleware.ts` only checks that a session cookie exists on `/app/*` and redirects to `/sign-in?next=...` if not. Pages still verify the session against the database.
+- **Why:** Middleware runs on every request; a DB lookup there would add latency everywhere. A forged cookie passes middleware but fails `requireWorkspace()`.
+- **Open-redirect guard:** `safeNextPath()` only allows paths starting with a single `/` (so `//evil.com` and `/\evil.com`, which browsers treat as other hosts, fall back to `/app`). Unit-tested.
+- **No account probing:** sign-in shows the same "Email or password is incorrect" for unknown email and wrong password.
+
+### D24. Database tests: real Postgres, separate test database, also in CI
+
+- **Decision:** `apps/web` Vitest tests run against `billbuddy_test` (same server, `_test` suffix). A global setup creates it if missing and runs migrations via `@billbuddy/db/migrate`. CI runs a `pgvector/pgvector:pg16` service. Turbo's `test` task passes `DATABASE_URL` and auth vars through (Turbo 2 strips undeclared env vars).
+- **Why:** The F1 risks (concurrency, FK cascades, cookie handling) only show up against a real database. A mocked DB would have passed even with the race condition.
+- **Detail:** `ensureDatabase` and `runMigrations` live in `packages/db` because Bun's isolated installs don't let `apps/web` import `postgres` directly. A separate entry point (`@billbuddy/db/migrate`) keeps the migrator out of app bundles.
+- **Trade-offs:** `bun run test` needs `docker compose up -d` locally. Test files run one at a time because they share one database.
+
+### D25. Use shadcn's `cn` package (supersedes part of D8)
+
+- **Context:** Every `bunx shadcn add` writes `import { cn } from "cn"` and adds the `cn` package, regardless of the `utils` alias. Rewriting imports after each add doesn't scale.
+- **Decision:** Keep the `cn` package (shadcn's own compiled drop-in for clsx + tailwind-merge). `@billbuddy/ui/lib/utils` re-exports it. Removed `clsx` and `tailwind-merge`.
+- **Why:** Work with the tool instead of against it; one implementation either way.
+
+### D26. Sign in with Google only (supersedes D22)
+
+- **Context:** The owner wants one sign-in method: Google. D22 left a risk open (anyone could sign up with an email they don't own) that needed an email provider to close.
+- **Decision:** `emailAndPassword.enabled: false`; Google is the only provider. `/sign-up` is gone: the first Google sign-in creates the user, and the `user.create.after` hook creates their workspace (D19). The sign-in page says so. Google keys are optional in development (the page shows a setup note) and required in production (env refine).
+- **Why:** Google has already verified the email, so D22's risk disappears without an email provider, and there is no password to store, reset or leak. One button is also the simplest first screen for the target users, who all have a Google account on their phone.
+- **Alternatives:** Keep email + Google (more code, still needs an email provider for verification and resets). Magic links (needs an email provider).
+- **Trade-offs:** Users without a Google account can't sign up. Tests can't do a real OAuth round trip, so they use Better Auth's `testUtils` plugin (loaded only when `NODE_ENV=test`) to create a user and a session cookie directly; a test proves `signUpEmail` is rejected. A real Google login has to be checked by hand once keys are set.
+
+### D27. Motion tokens in one place
+
+- **Context:** The transitions.dev and Emil Kowalski skills set a craft bar for motion: one ease-out curve, short durations, a press response, menus that grow from their trigger, and nothing moving for reduced-motion users.
+- **Decision:** CSS custom properties at the bottom of `packages/ui/src/styles/globals.css` (`--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, dropdown 250 ms open from scale 0.97, 150 ms close to 0.99, 600 ms entrance rising 8 px), with small classes (`t-dropdown`, `t-enter`, `t-swap`, ...) and one `prefers-reduced-motion` block that turns them all off. Buttons transition only colour, border, shadow and transform (not `all`) and press to 0.97.
+- **Why:** Timing lives in one file, so it stays consistent and is tuned once. Transitioning named properties avoids animating layout.
+- **Alternatives:** tw-animate-css classes as shadcn ships them (different curves per component); Framer Motion (a runtime dependency for effects CSS handles).
+- **Trade-offs:** Our own small class names to learn. Anything new must use the tokens or it drifts.
+
+### D28. Design skills: installed locally, not committed; hero demo built, not vendored (layout part superseded by D30)
+
+- **Context:** Five skill packs were installed with `npx skills add` (emilkowalski, transitions.dev, stageshow, taste-skill, jakubkrehel): 42 skills, 44 MB, 2,202 files. The taste-skill has no licence file; stageshow is MIT but its kit (155 files) bundles third-party brands.
+- **Decision:** `.claude/skills/*` is gitignored except our own five skills; `skills-lock.json` is committed so `npx skills install` restores the same versions. We follow the skills' rules (copy, layout, motion, demo craft) and run their checkers locally, but copy none of their assets into `apps/`. The hero demo (`components/landing/bill-demo.tsx`) is our own component built to the stageshow method: a few real strings, a window bled off the stage, 4 beats in an 8 s loop per bill, values that change in place, a finished poster frame for SSR and reduced motion, a pause button, and it stops when offscreen. The landing follows the taste-skill layout (one section per screen, one `.wrap`, 12-column split lines) in a scoped `landing.css`.
+- **Why:** Keeps the repo small and free of unlicensed or brand-bearing files, while still getting the skills' guidance and checks.
+- **Alternatives:** Commit the skills (44 MB of third-party files); vendor the stageshow kit (licence and brand issues, far more than one demo needs).
+- **Trade-offs:** A fresh clone needs `npx skills install` before the skills work. The taste gate was run against the dev server: 3 rounds, 41 failures down to 4, with 3 waivers (no kit "moment", CSS hero entrance instead of the kit's `motion.js`, Next.js dev overlay). The gate only fingerprints `src/` at the project root, so it has to be started from `apps/web` in this monorepo.
+
+### D29. Landing copy rules
+
+- **Context:** The taste-skill copy rules: the h1 names the category and the buyer; one hard fact on the first screen; the main action has the same words everywhere; no invented figures, logos or testimonials.
+- **Decision:** h1 "GST bookkeeping for Indian freelancers and small shops"; hard fact "JPG, PNG, HEIC or PDF, up to 10 MB a bill" (from the F2 spec); main action "Continue with Google" in the nav, hero and close, all linking to `/sign-in`, whose button has the same words (one wording for new and returning users; the interface review caught that "Sign up" led to a "Sign in" page). Demo amounts are integer paise that add up exactly; demo GSTINs are masked so they can't match a real business.
+- **Why:** Plain claims a CA or shop owner can check. Invented numbers would be the first thing an interviewer or user questions.
+- **Trade-offs:** The landing describes the full v1 (checks, review, monthly export) while only F1 is built. That is acceptable before launch, but the page must not go live before F2-F7 ship.
+
+### D30. Landing look after autosend.com (supersedes the layout part of D28; fonts superseded by D32)
+
+- **Context:** After the first build the owner asked for inspiration from vibrant.design (a gallery of landing sections) and "clean UI like autosend.com". The taste-skill layout (every section exactly one screen, no hairlines inside sections) clashed with that reference, and the viewport audit showed fixed-height sections clipping content at 768-1024 and at 200% zoom.
+- **Decision:** Public pages (landing, sign-in, 404) share `app/landing.css`, scoped to `.landing`: a warm paper ground, white panels framed by 1px hairlines, Fraunces (soft axis, light weight, italic emphasis words) as the display face, Geist Mono uppercase for eyebrows, row titles and actions, Geist for body. Sections are content height. Feature sections are a numbered panel (`#01 · Review`): a hairline-divided list of rows on the left, a product window on a dotted, tinted stage on the right. A row of four spec facts replaces a stats band. The app shell keeps the plain Tiesen look. The brand stays Tiesen blue (autosend uses violet).
+- **Why:** The owner's reference wins over a skill's defaults. Content-height sections can't clip, and product windows inset on both sides (bleeding only off the bottom) keep every value visible at every width. Fraunces is a free, self-hosted stand-in for autosend's licensed Cooper.
+- **Alternatives:** Keep the one-screen layout (it fights the reference and clips); copy autosend's pixel-art photos (not ours to use, and we have none of our own).
+- **Trade-offs:** One more font file on public pages. The taste gate's layout checks no longer apply to this page. The stats row uses spec facts (10 MB, 4 checks, ₹1, 1 file), never usage numbers, until there are real ones.
+
+### D31. Fixes from the three parallel reviews
+
+- **Context:** Subagents ran the `interface-review`, `review-animations` and `viewport-audit` skills, report only, against the new pages.
+- **Decision:** Fixed:
+  - **Motion:**
+    - The demo's placeholder bars now leave with their values.
+    - The scan line is linear and clipped to the bill.
+    - Pausing the demo stops every loop.
+    - The status pill has a fixed width.
+    - The rows keep a constant height when the bill changes.
+    - The inner entrance animations skip the first frame.
+    - The hero entrance is 400 ms with a 50 ms stagger.
+    - Dropdowns open in 180 ms.
+    - Reduced motion keeps short fades instead of hard cuts.
+    - Button presses don't scale under reduced motion.
+  - **Interface:**
+    - The main action reads "Continue with Google", the same words as the sign-in button.
+    - The Google button can't get stuck on "Opening Google…".
+    - Sign-out shows progress, reports errors, and uses `replace`.
+    - Long workspace names and emails are never truncated without a way to read them.
+    - The error page no longer points to a support channel that doesn't exist.
+    - The avatar has a solid focus outline.
+    - `loading.tsx` now sits above the layout that checks the session (route group `(shell)`).
+  - **Viewport:**
+    - Tap targets are at least 44 px on phones.
+    - Window titles truncate instead of wrapping.
+    - Nothing clips at 1024.
+- **Why:** Each finding was a real defect a user would hit; all were small, local fixes.
+- **Trade-offs:** The closing call to action stays inside `<main>` rather than `<footer>` now that the taste-skill shell is gone, which also resolves the review's landmark note.
+
+### D32. Fonts: Space Grotesk and DM Sans (supersedes the fonts in D10 and D30)
+
+- **Context:** The owner asked for the fonts used on notyetlaunched.xyz. Measured in the browser: Space Grotesk 500 with about -0.045em tracking for headings, Space Grotesk 600 for buttons, DM Sans for body.
+- **Decision:** App-wide, through the root layout and `packages/ui` globals: DM Sans is `--font-sans`, Space Grotesk is a new `--font-heading` (Tailwind `font-heading`) applied to `h1`-`h3` and the Button. Geist Mono stays for code and tabular figures. The public pages' small uppercase labels (`.caps`, formerly `.mono`) use Space Grotesk. Fraunces and Geist Sans are removed.
+- **Why:** One family pair everywhere instead of a landing-only display face. Both are free Google fonts, self-hosted by `next/font`.
+- **Trade-offs:** Space Grotesk has no italic, so emphasis words in headings are a synthesised oblique, as on the reference site. The app shell's look changes slightly too, which is intended for consistency.
+
+### D33. Landing "#02" as a stageshow bento
+
+- **Context:** The owner asked to use the stageshow skill to make the bento more pleasing. The previous #02 and #03 were two identical panels (rows on the left, a window on the right), plus a separate facts row. In stageshow's terms that is "flat" and repeats the same window signal.
+- **Decision:** Replace them with one ruled bento in the "hero and strip" layout, following `references/bento.md`:
+  - **Hero UI (2/3):** the GST checks. It is the only window chrome in the grid. It plays once on scroll-in, the checks resolving 320 ms apart, and the duplicate lands as the flag. Its poster frame is the finished state, so a grid already on screen at load never replays. The window runs off the tile's foot.
+  - **Stat:** "₹1" at display size on the paper ground.
+  - **One component:** the same-state / other-state switch with its CGST and SGST split.
+  - **Object:** the month's `.xlsx` file as a tilted sheet.
+  - **Collection:** the PDF, JPG, HEIC and PNG marks, bleeding off the right edge.
+
+  The tiles share one frame: run-in copy at the top (a bold lead and a gray continuation, 18 px), the picture on the copy gutter below it. Neighbours alternate kind. No real string repeats across tiles: the hero uses the Kaveri IGST bill and the switch uses the Sharma CGST/SGST bill. On phones the hero tile recomposes (details wrap, shorter window title) instead of truncating its values.
+
+- **Why:** The bento rules: not every tile is UI, one clear hero, one moving tile, short copy outside the picture, and every string said once.
+- **Alternatives:** Vendor the stageshow kit's `Stage` (not vendored, D28); keep the two side-by-side panels (flat and repetitive).
+- **Trade-offs:** The kit's film and gate scripts can't check a component built without its `Stage`, so this grid was checked by hand in the browser at 1440, 1024 and 390 (no overflow, no tap target under 44 px, no text under 10 px). The `checks-preview` and `report-preview` components were removed.
