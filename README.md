@@ -3,6 +3,7 @@
 AI bookkeeping copilot for Indian freelancers and small shops: forward a bill, get GST-checked data, reconcile with your bank, export for your CA.
 
 PRD and architecture: [docs/PRD.md](docs/PRD.md)
+Build log and architecture decisions (what was done and why): [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Prerequisites
 
@@ -18,19 +19,20 @@ PRD and architecture: [docs/PRD.md](docs/PRD.md)
 git init && git add . && git commit -m "chore(repo): initial project setup"
 cp .env.example .env        # fill in keys
 docker compose up -d
+echo "s3.bucket.create -name bills" | docker compose exec -T s3 weed shell   # once
 bun install
 ```
 
 ## Claude Code in this repo
 
-| What | Where | Use |
-| --- | --- | --- |
-| Project memory | `CLAUDE.md` + one per package | Loaded automatically; holds rules like "money is paise" |
-| Settings | `.claude/settings.json` | Allowed/blocked commands, hooks |
-| Hooks | `.claude/hooks/` | Block edits to `.env`, lockfile, old migrations, locked prompts; auto-format after edits |
-| Skills | `.claude/skills/` | `/feature F3`, `/db-change`, `/eval`, `/commit`, `/progress` |
-| Subagents | `.claude/agents/` | `code-reviewer`, `gst-tester`, `security-reviewer` |
-| MCP | `.mcp.json` | Context7 for up-to-date library docs (approve on first run) |
+| What           | Where                         | Use                                                                                      |
+| -------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Project memory | `CLAUDE.md` + one per package | Loaded automatically; holds rules like "money is paise"                                  |
+| Settings       | `.claude/settings.json`       | Allowed/blocked commands, hooks                                                          |
+| Hooks          | `.claude/hooks/`              | Block edits to `.env`, lockfile, old migrations, locked prompts; auto-format after edits |
+| Skills         | `.claude/skills/`             | `/feature F3`, `/db-change`, `/eval`, `/commit`, `/progress`                             |
+| Subagents      | `.claude/agents/`             | `code-reviewer`, `gst-tester`, `security-reviewer`                                       |
+| MCP            | `.mcp.json`                   | Context7 for up-to-date library docs (approve on first run)                              |
 
 Personal overrides go in `.claude/settings.local.json` (gitignored).
 

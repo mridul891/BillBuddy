@@ -2,6 +2,7 @@
 
 Living version (with diagram): https://claude.ai/artifact/NNv6d3b1w7KL5xQpKgvnuJ
 This file is the repo copy Claude Code reads. Keep the checklist at the bottom up to date.
+What was actually built, and why each choice was made: [DECISIONS.md](DECISIONS.md).
 
 ## Overview
 
@@ -30,14 +31,14 @@ TypeScript everywhere; Python only for `evals/run_eval.py`.
 
 | Layer         | Choice                                                                |
 | ------------- | --------------------------------------------------------------------- |
-| Monorepo      | Bun workspaces + Turborepo                                           |
+| Monorepo      | Bun workspaces + Turborepo                                            |
 | Web + API     | Next.js 15 App Router (Route Handlers + Server Actions)               |
 | UI            | Tailwind, shadcn/ui, TanStack Table, Recharts                         |
 | Auth          | Better Auth                                                           |
 | DB            | PostgreSQL (Neon) + Drizzle, pgvector, pg_trgm                        |
 | Queue/cache   | Redis (Upstash) + BullMQ                                              |
 | Worker        | Node service `apps/worker`                                            |
-| Files         | Cloudflare R2, signed URLs (MinIO locally)                            |
+| Files         | Cloudflare R2, signed URLs (SeaweedFS locally)                        |
 | LLM           | Vercel AI SDK; cheap vision model first, stronger model on escalation |
 | Bot           | Telegram Bot API                                                      |
 | Export        | exceljs + @react-pdf/renderer                                         |
@@ -135,7 +136,7 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 ### Week 1 (Dec 9-15): upload to validated bill, deployed
 
 - [x] Monorepo scaffold (web, worker, core, db, ai, ui; turbo lint/typecheck/test)
-- [ ] Docker Compose up + CI green on GitHub
+- [x] Docker Compose up + CI green on GitHub
 - [ ] Drizzle schema + migrations; Better Auth with workspaces
 - [ ] Signed upload to R2, files + bills rows, extract-bill job
 - [ ] Extraction with Zod schema; extraction_runs logging

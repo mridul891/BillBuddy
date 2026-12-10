@@ -3,10 +3,11 @@
 AI bookkeeping copilot for Indian freelancers and small shops. Users upload bill photos/PDFs (web or Telegram); a worker extracts vendor, GSTIN, line items and GST split with a vision LLM, validates it with plain code, reconciles against bank statements, and exports a monthly summary for their CA.
 
 Full PRD and architecture: @docs/PRD.md
+Build log and decision records (what was done, why, alternatives): @docs/DECISIONS.md
 
 ## Status
 
-Day 1. Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. db/ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
+Day 2. Local infra up (Docker Compose), CI green. Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. db/ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
 
 ## Architecture (one line each)
 
@@ -24,7 +25,7 @@ Flow: browser uploads straight to R2 via signed URL -> `POST /api/bills` enqueue
 
 ```bash
 bun install
-docker compose up -d        # postgres+pgvector, redis, minio
+docker compose up -d        # postgres+pgvector, redis, seaweedfs (S3 on :9000)
 bun run dev                    # all apps via turbo
 bun run lint && bun run typecheck && bun run test
 bun --filter @billbuddy/db db:generate   # after schema changes
@@ -60,3 +61,4 @@ Bun is the package manager only; Next.js, the worker (tsx) and Vitest run on Nod
 - Explain non-obvious decisions in 1-2 lines (why this approach, what the trade-off is).
 - Prefer small commits that each do one thing. Use conventional commit messages.
 - After finishing a task, tick it off in the week checklist in docs/PRD.md.
+- Keep docs/DECISIONS.md current: add a Build log row for every step taken, and a numbered decision (Context, Decision, Why, Alternatives, Trade-offs) for every non-obvious choice or workaround. Never delete a decision; mark it superseded.
