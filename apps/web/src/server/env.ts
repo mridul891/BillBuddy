@@ -17,16 +17,24 @@ const optional = z
   .optional()
   .transform((v) => v || undefined);
 
-const envSchema = z.object({
-  DATABASE_URL: z.url(),
-  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-  BETTER_AUTH_URL: z.url(),
-  GOOGLE_CLIENT_ID: optional,
-  GOOGLE_CLIENT_SECRET: optional,
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z.url(),
+    BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+    BETTER_AUTH_URL: z.url(),
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
+  })
+  // Google is the only way in, so production can't start without it. In development the
+  // sign-in page shows setup steps instead, so the rest of the app is still usable.
+  .refine(
+    (e) => e.NODE_ENV !== "production" || Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET),
+    { message: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required in production" },
+  );
 
 // Fails fast at startup with a readable list of what's missing, instead of a vague error mid-request.
 export const env = envSchema.parse(process.env);
 
-/** Google sign-in is shown and enabled only when both keys are configured. */
-export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+/** True once both Google OAuth keys are set. */
+export const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);

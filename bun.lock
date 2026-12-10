@@ -25,6 +25,7 @@
         "@billbuddy/ui": "workspace:^",
         "better-auth": "^1.7",
         "drizzle-orm": "^0.45",
+        "lucide-react": "^1.89.0",
         "next": "^15",
         "react": "^19",
         "react-dom": "^19",
@@ -65,9 +66,6 @@
     "packages/core": {
       "name": "@billbuddy/core",
       "version": "0.0.0",
-      "dependencies": {
-        "zod": "^4",
-      },
     },
     "packages/db": {
       "name": "@billbuddy/db",

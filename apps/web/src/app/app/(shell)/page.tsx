@@ -1,43 +1,45 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@billbuddy/ui/components/card";
+import { Button } from "@billbuddy/ui/components/button";
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
-import { SignOutButton } from "@/components/auth/sign-out-button";
-import { requireWorkspace } from "@/server/session";
 
-export const metadata: Metadata = { title: "BillBuddy" };
+export const metadata: Metadata = { title: "Bills · BillBuddy" };
 
-// Placeholder app home. The bills list (F6) replaces this.
-export default async function AppHomePage() {
-  const ctx = await requireWorkspace();
-
+// Bills home. Until upload (F2) ships, this is the empty state, written to point forward.
+export default function BillsPage() {
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">{ctx.workspaceName}</h1>
-        <SignOutButton />
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="grid gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Bills</h1>
+          <p className="text-sm text-muted-foreground">
+            Every bill you add, read and checked against GST rules.
+          </p>
+        </div>
+        <Button disabled aria-describedby="upload-status" className="max-sm:h-11">
+          Upload a bill
+        </Button>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>You&apos;re signed in</CardTitle>
-          <CardDescription>Bill upload arrives with the next feature.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-1 text-sm">
-          <p>
-            <span className="text-muted-foreground">Name:</span> {ctx.userName}
+
+      <section
+        aria-labelledby="empty-title"
+        className="mt-8 grid place-items-center rounded-xl border border-dashed px-6 py-20 text-center"
+      >
+        <div className="grid max-w-sm justify-items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground">
+            <FileText aria-hidden="true" className="size-5" />
+          </span>
+          <h2 id="empty-title" className="text-base font-medium">
+            No bills yet
+          </h2>
+          <p className="text-sm text-pretty text-muted-foreground">
+            Add a photo or PDF of a bill. BillBuddy reads the vendor, GSTIN and tax split, checks
+            the totals, and files it for your CA.
           </p>
-          <p>
-            <span className="text-muted-foreground">Email:</span> {ctx.userEmail}
+          <p id="upload-status" className="text-xs text-muted-foreground">
+            Uploading is being built and opens in the next release.
           </p>
-          <p>
-            <span className="text-muted-foreground">Role:</span> {ctx.role}
-          </p>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </main>
   );
 }

@@ -1,4 +1,5 @@
-import { user, workspaceMembers, workspaces } from "@billbuddy/db";
+import { account, user, workspaceMembers, workspaces } from "@billbuddy/db";
+import type { TestHelpers } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,16 +14,18 @@ const { auth } = await import("../auth");
 const { db } = await import("../db");
 const { GET: getWorkspace } = await import("../../app/api/workspace/route");
 
-/** Sign up through Better Auth's real server API and return the session cookie it issues. */
-async function signUp(name: string, email: string, password = "correct-horse-battery") {
-  const { headers } = await auth.api.signUpEmail({
-    body: { name, email, password },
-    returnHeaders: true,
-  });
-  const setCookie = headers.get("set-cookie") ?? "";
-  const cookie = setCookie.split(";")[0];
-  if (!cookie) throw new Error("no session cookie returned");
-  return cookie;
+// Better Auth's testUtils plugin (loaded only when NODE_ENV=test).
+const test = ((await auth.$context) as unknown as { test: TestHelpers }).test;
+
+/**
+ * Stand-in for a first Google sign-in: saveUser goes through the same internal createUser
+ * path the OAuth callback uses (so our databaseHooks run), and login issues a real signed
+ * session cookie.
+ */
+async function firstSignIn(name: string, email: string) {
+  const created = await test.saveUser(test.createUser({ name, email, emailVerified: true }));
+  const { headers } = await test.login({ userId: created.id });
+  return { userId: created.id, cookie: headers.get("cookie") ?? "" };
 }
 
 async function callWorkspaceRoute(cookie?: string) {
@@ -31,31 +34,30 @@ async function callWorkspaceRoute(cookie?: string) {
   return { status: res.status, body: await res.json() };
 }
 
-describe("F1: sign-up and workspace scoping", () => {
+describe("Google-only auth and workspace scoping", () => {
   beforeEach(async () => {
     await db.execute(sql`truncate table "user", workspaces cascade`);
   });
 
-  it("sign-up creates the user, one workspace and an owner membership", async () => {
-    await signUp("Asha Rao", "asha@test.local");
+  it("first sign-in creates the user, one workspace and an owner membership", async () => {
+    const { userId } = await firstSignIn("Asha Rao", "asha@test.local");
 
-    const [u] = await db.select().from(user).where(eq(user.email, "asha@test.local"));
-    expect(u).toBeDefined();
     const members = await db
       .select({ role: workspaceMembers.role, name: workspaces.name })
       .from(workspaceMembers)
       .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-      .where(eq(workspaceMembers.userId, u!.id));
+      .where(eq(workspaceMembers.userId, userId));
     expect(members).toEqual([{ role: "owner", name: "Asha's workspace" }]);
   });
 
-  it("rejects an invalid sign-up on the server (not just in the form)", async () => {
+  it("email and password sign-up is disabled", async () => {
     await expect(
       auth.api.signUpEmail({
-        body: { name: "   ", email: "x@test.local", password: "correct-horse" },
+        body: { name: "Mallory", email: "mallory@test.local", password: "correct-horse" },
       }),
-    ).rejects.toThrow(/name/i);
+    ).rejects.toThrow();
     expect(await db.$count(user)).toBe(0);
+    expect(await db.$count(account)).toBe(0);
   });
 
   it("GET /api/workspace returns 401 without a session", async () => {
@@ -65,11 +67,11 @@ describe("F1: sign-up and workspace scoping", () => {
   });
 
   it("GET /api/workspace returns only the caller's own workspace", async () => {
-    const asha = await signUp("Asha", "asha@test.local");
-    const ravi = await signUp("Ravi", "ravi@test.local");
+    const asha = await firstSignIn("Asha", "asha@test.local");
+    const ravi = await firstSignIn("Ravi", "ravi@test.local");
 
-    const a = await callWorkspaceRoute(asha);
-    const r = await callWorkspaceRoute(ravi);
+    const a = await callWorkspaceRoute(asha.cookie);
+    const r = await callWorkspaceRoute(ravi.cookie);
 
     expect(a.status).toBe(200);
     expect(r.status).toBe(200);
@@ -78,7 +80,7 @@ describe("F1: sign-up and workspace scoping", () => {
     expect(a.body.workspace.id).not.toBe(r.body.workspace.id);
   });
 
-  it("a forged/garbage session cookie is treated as signed out", async () => {
+  it("a forged session cookie is treated as signed out", async () => {
     const res = await callWorkspaceRoute("better-auth.session_token=forged.value");
     expect(res.status).toBe(401);
   });

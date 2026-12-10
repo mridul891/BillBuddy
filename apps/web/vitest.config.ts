@@ -16,6 +16,7 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl(),
       BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234",
       BETTER_AUTH_URL: "http://localhost:3000",
+      NODE_ENV: "test",
       GOOGLE_CLIENT_ID: "",
       GOOGLE_CLIENT_SECRET: "",
     },

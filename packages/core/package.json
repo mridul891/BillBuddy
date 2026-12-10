@@ -1,17 +1,14 @@
 {
   "name": "@billbuddy/core",
   "version": "0.0.0",
-  "private": true,
-  "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
+  "private": true,
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": {
-    "zod": "^4"
-  }
+  "type": "module"
 }

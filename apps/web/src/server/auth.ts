@@ -1,12 +1,11 @@
 import "server-only";
-import { signUpSchema } from "@billbuddy/core";
 import { account, session, user, verification } from "@billbuddy/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { testUtils } from "better-auth/plugins";
 import { db } from "./db";
-import { env, googleEnabled } from "./env";
+import { env } from "./env";
 import { ensureWorkspace } from "./workspace";
 
 export const auth = betterAuth({
@@ -16,41 +15,37 @@ export const auth = betterAuth({
     provider: "pg",
     schema: { user, session, account, verification },
   }),
-  emailAndPassword: {
-    enabled: true,
-    minPasswordLength: 8,
-    maxPasswordLength: 128,
-    // No email provider yet, so no verification/reset emails. See docs/DECISIONS.md.
-    requireEmailVerification: false,
-  },
+  // Google is the only sign-in method: no passwords to store, reset or leak, and Google
+  // has already verified the email. See docs/DECISIONS.md (D26).
+  emailAndPassword: { enabled: false },
   socialProviders:
-    googleEnabled && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+            // Always show the account chooser, so switching Google accounts is possible.
+            prompt: "select_account",
+          },
+        }
       : {},
-  hooks: {
-    // The form validates for instant feedback; this is the check that counts.
-    before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-up/email") return;
-      const parsed = signUpSchema.safeParse(ctx.body);
-      if (!parsed.success) {
-        throw new APIError("BAD_REQUEST", {
-          message: parsed.error.issues[0]?.message ?? "Invalid sign-up",
-        });
-      }
-    }),
-  },
   databaseHooks: {
     user: {
       create: {
-        // Every new user (email or Google) gets their own workspace as owner.
+        // The first Google sign-in creates the user; give them their own workspace as owner.
         after: async (created) => {
           await ensureWorkspace(db, created);
         },
       },
     },
   },
-  // Must be last: lets server actions set auth cookies.
-  plugins: [nextCookies()],
+  plugins: [
+    // Test-only helpers (create users, log in without Google). Never loaded outside Vitest:
+    // Next.js only ever sets NODE_ENV to development or production.
+    ...(env.NODE_ENV === "test" ? [testUtils()] : []),
+    // Must be last: lets server actions set auth cookies.
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

@@ -1,12 +1,12 @@
-import Link from "next/link";
+import { Wordmark } from "@/components/brand/wordmark";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6 py-12">
-      <Link href="/" className="text-center text-xl font-semibold tracking-tight">
-        BillBuddy
-      </Link>
-      {children}
-    </main>
+    <div className="landing grid min-h-dvh grid-rows-[auto_1fr]">
+      <header className="wrap flex h-14 items-center">
+        <Wordmark className="inline-flex min-h-11 items-center" />
+      </header>
+      <main className="grid place-items-center px-4 pb-24 sm:px-6">{children}</main>
+    </div>
   );
 }

@@ -11,6 +11,8 @@ export type RequestContext = WorkspaceContext & {
   userId: string;
   userName: string;
   userEmail: string;
+  /** Google profile photo URL, if any. */
+  userImage: string | null;
 };
 
 // cache(): one session lookup per request, however many components ask.
@@ -29,6 +31,7 @@ export const getRequestContext = cache(async (): Promise<RequestContext | null> 
     userId: session.user.id,
     userName: session.user.name,
     userEmail: session.user.email,
+    userImage: session.user.image ?? null,
   };
 });
 
