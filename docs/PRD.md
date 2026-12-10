@@ -138,7 +138,7 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Monorepo scaffold (web, worker, core, db, ai, ui; turbo lint/typecheck/test)
 - [x] Docker Compose up + CI green on GitHub
 - [x] Drizzle schema + migrations
-- [ ] Better Auth with workspaces (F1)
+- [x] Better Auth with workspaces (F1) (Google sign-in built; needs OAuth keys to test)
 - [ ] Signed upload to R2, files + bills rows, extract-bill job
 - [ ] Extraction with Zod schema; extraction_runs logging
 - [ ] GST validation in packages/core with unit tests

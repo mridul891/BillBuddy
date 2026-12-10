@@ -2,7 +2,21 @@
  * Typed domain errors. Route handlers map `code` to an HTTP status;
  * nothing here knows about HTTP itself, so core stays framework-free.
  */
-export type DomainErrorCode = "VALIDATION" | "NOT_FOUND" | "FORBIDDEN" | "CONFLICT";
+export type DomainErrorCode =
+  "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT";
+
+const HTTP_STATUS: Record<DomainErrorCode, number> = {
+  VALIDATION: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+};
+
+/** The single place error codes become HTTP statuses (used by route handlers). */
+export function toHttpStatus(code: DomainErrorCode): number {
+  return HTTP_STATUS[code];
+}
 
 export class DomainError extends Error {
   readonly code: DomainErrorCode;
@@ -26,6 +40,14 @@ export class NotFoundError extends DomainError {
   }
 }
 
+/** No valid session. */
+export class UnauthenticatedError extends DomainError {
+  constructor(message = "Sign in required") {
+    super("UNAUTHENTICATED", message);
+  }
+}
+
+/** Signed in, but not allowed to touch this resource. */
 export class ForbiddenError extends DomainError {
   constructor(message: string) {
     super("FORBIDDEN", message);

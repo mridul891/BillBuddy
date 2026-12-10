@@ -14,21 +14,23 @@ How to use it:
 
 ## Build log
 
-| Date       | Step                                                                                               | Decisions  |
-| ---------- | -------------------------------------------------------------------------------------------------- | ---------- |
-| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config             | -          |
-| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo | D1, D2, D4 |
-| 2026-12-09 | Raised Node from 20 to 22                                                                          | D3         |
-| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                  | D5, D6     |
-| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                    | D7         |
-| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B  | D8         |
-| 2026-12-09 | Switched package manager from pnpm to Bun                                                          | D9         |
-| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                    | D10        |
-| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                         | -          |
-| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                         | -          |
-| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS              | D11, D12   |
-| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                      | -          |
-| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL      | D13-D18    |
+| Date       | Step                                                                                                    | Decisions  |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ---------- |
+| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                  | -          |
+| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo      | D1, D2, D4 |
+| 2026-12-09 | Raised Node from 20 to 22                                                                               | D3         |
+| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                       | D5, D6     |
+| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                         | D7         |
+| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B       | D8         |
+| 2026-12-09 | Switched package manager from pnpm to Bun                                                               | D9         |
+| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                         | D10        |
+| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                              | -          |
+| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                              | -          |
+| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                   | D11, D12   |
+| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                           | -          |
+| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL           | D13-D18    |
+| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages | D19-D25    |
+| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                              | D24        |
 
 ---
 
@@ -88,7 +90,7 @@ How to use it:
 
 - **Decision:** `components.json` in both `apps/web` and `packages/ui`, so `bunx shadcn add <x>` run from `apps/web` writes components into the shared package. The theme CSS lives in `packages/ui/src/styles/globals.css`.
 - **Why:** Any future app (admin, CA portal) reuses the same components and theme.
-- **Gotcha found:** The shadcn CLI wrote `import { cn } from "cn"` and installed a separate `cn` package. Fixed to import the project's own `@billbuddy/ui/lib/utils` so there is one `cn()`.
+- **Gotcha found:** The shadcn CLI wrote `import { cn } from "cn"` and installed a separate `cn` package. Fixed to import the project's own `@billbuddy/ui/lib/utils` so there is one `cn()`. **Superseded by D25.**
 - **Perf:** `experimental.optimizePackageImports` for `radix-ui` and `lucide-react` cut the home page JS from 80.9 kB to 127 B, because these packages re-export everything from one entry file.
 
 ### D9. Bun as the package manager (Node stays the runtime)
@@ -166,3 +168,53 @@ How to use it:
 - **Decision:** `0000_extensions.sql` (custom) runs `CREATE EXTENSION IF NOT EXISTS` for `pg_trgm` and `vector`; `0001_init.sql` is generated. `packages/db/drizzle/` is in `.prettierignore`.
 - **Why:** drizzle-kit doesn't emit `CREATE EXTENSION`, and the trigram index in 0001 needs `pg_trgm` to exist first. Prettier (run by the format hook) would rewrite the snapshot JSON, and applied migrations must stay byte-identical.
 - **Process note:** The init migration was regenerated once (for D17) before it had ever been applied or committed. After the first apply, migrations are never edited, only added.
+
+### D19. Workspace created right after sign-up, with a self-healing fallback
+
+- **Decision:** Better Auth's `databaseHooks.user.create.after` calls `ensureWorkspace()`, which creates a workspace with the user as owner. Every authenticated request also calls `ensureWorkspace()`.
+- **Why the fallback:** The hook runs after the user row is saved. If it failed (DB blip), the user would exist with no workspace and every page would break. Calling the same idempotent function on each request repairs that automatically.
+- **Why an advisory lock:** The fast path is a plain read. Only when no workspace exists does it take `pg_advisory_xact_lock` keyed on the user id, re-check, then create. Without the lock, two simultaneous first requests could both see "none" and create two workspaces. Tested: 10 concurrent calls create exactly one.
+- **Alternatives:** A unique constraint on `workspace_members.user_id` (would block CAs belonging to many workspaces, F13); creating the workspace inside Better Auth's own transaction (not exposed by its hooks).
+- **Which workspace:** Owners' own workspace first, then the oldest. F13 will add a switcher.
+
+### D20. `workspaceId` comes only from the session
+
+- **Decision:** `getRequestContext()` in `apps/web/src/server/session.ts` is the only source of `workspaceId`. Pages call `requireWorkspace()` (redirects to /sign-in), route handlers call `requireApiWorkspace()` (throws `UnauthenticatedError`). `handleRoute()` turns typed errors into JSON with the status from `toHttpStatus()` in core.
+- **Why:** Tenant isolation can't depend on every handler remembering to check a client-supplied id. If the id never comes from the client, it can't be forged.
+- **Also:** The sign-up Zod schema runs on the server too, in a Better Auth `before` hook on `/sign-up/email`. The form's check is only for instant feedback.
+- **Verified:** route test where two users each get only their own workspace; 401 with no cookie and with a forged cookie.
+
+### D21. Root `.env` loaded by `env.ts` with `process.loadEnvFile`
+
+- **Context:** Next.js only reads `.env` files from `apps/web`; ours is at the repo root (shared with the worker and drizzle-kit).
+- **Decision:** `apps/web/src/server/env.ts` calls Node's `process.loadEnvFile("../../.env")` before validating with Zod. Node never overrides variables that are already set, so Vercel/CI values win.
+- **What didn't work (worth knowing):**
+  - `loadEnvConfig` from `@next/env` in `next.config.ts`: Next resets `process.env` to its startup snapshot when it reloads env files, wiping the values. Even `updateInitialEnv` didn't survive Turbopack's server module evaluation.
+  - `@next/env` is CommonJS: a named import breaks under native ESM (Vitest), while a default import breaks in `next.config.ts` (which Next compiles to CommonJS).
+- **Alternatives:** A symlink `apps/web/.env -> ../../.env` (every developer has to create it; breaks on Windows); `dotenv-cli` wrapping `next dev` (one more dependency).
+
+### D22. No email verification or password reset yet
+
+- **Decision:** `requireEmailVerification: false`; no reset flow.
+- **Why:** Both need an email provider, and the stack doesn't have one yet. Blocking F1 on choosing one would delay every later feature.
+- **Risk:** Someone can sign up with an email they don't own. Acceptable for a pre-launch build with no shared data between users; must be fixed before onboarding real users (Week 3).
+
+### D23. Middleware is an optimistic redirect; sign-in hardening
+
+- **Decision:** `middleware.ts` only checks that a session cookie exists on `/app/*` and redirects to `/sign-in?next=...` if not. Pages still verify the session against the database.
+- **Why:** Middleware runs on every request; a DB lookup there would add latency everywhere. A forged cookie passes middleware but fails `requireWorkspace()`.
+- **Open-redirect guard:** `safeNextPath()` only allows paths starting with a single `/` (so `//evil.com` and `/\evil.com`, which browsers treat as other hosts, fall back to `/app`). Unit-tested.
+- **No account probing:** sign-in shows the same "Email or password is incorrect" for unknown email and wrong password.
+
+### D24. Database tests: real Postgres, separate test database, also in CI
+
+- **Decision:** `apps/web` Vitest tests run against `billbuddy_test` (same server, `_test` suffix). A global setup creates it if missing and runs migrations via `@billbuddy/db/migrate`. CI runs a `pgvector/pgvector:pg16` service. Turbo's `test` task passes `DATABASE_URL` and auth vars through (Turbo 2 strips undeclared env vars).
+- **Why:** The F1 risks (concurrency, FK cascades, cookie handling) only show up against a real database. A mocked DB would have passed even with the race condition.
+- **Detail:** `ensureDatabase` and `runMigrations` live in `packages/db` because Bun's isolated installs don't let `apps/web` import `postgres` directly. A separate entry point (`@billbuddy/db/migrate`) keeps the migrator out of app bundles.
+- **Trade-offs:** `bun run test` needs `docker compose up -d` locally. Test files run one at a time because they share one database.
+
+### D25. Use shadcn's `cn` package (supersedes part of D8)
+
+- **Context:** Every `bunx shadcn add` writes `import { cn } from "cn"` and adds the `cn` package, regardless of the `utils` alias. Rewriting imports after each add doesn't scale.
+- **Decision:** Keep the `cn` package (shadcn's own compiled drop-in for clsx + tailwind-merge). `@billbuddy/ui/lib/utils` re-exports it. Removed `clsx` and `tailwind-merge`.
+- **Why:** Work with the tool instead of against it; one implementation either way.

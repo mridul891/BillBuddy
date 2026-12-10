@@ -1,7 +1,7 @@
 import { formatPaise } from "@billbuddy/core";
 import { Button } from "@billbuddy/ui/components/button";
+import Link from "next/link";
 
-// Placeholder home page. Proves the workspace wiring: core (money utils) and ui (shadcn) both resolve.
 export default function HomePage() {
   const sampleTotalPaise = 123450;
 
@@ -15,8 +15,13 @@ export default function HomePage() {
         <p className="text-sm text-muted-foreground">Sample bill total</p>
         <p className="text-2xl font-medium tabular-nums">{formatPaise(sampleTotalPaise)}</p>
       </div>
-      <div>
-        <Button disabled>Upload a bill (coming soon)</Button>
+      <div className="flex gap-3">
+        <Button asChild>
+          <Link href="/sign-up">Get started</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/sign-in">Sign in</Link>
+        </Button>
       </div>
     </main>
   );
