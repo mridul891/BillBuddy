@@ -7,7 +7,7 @@ Build log and decision records (what was done, why, alternatives): @docs/DECISIO
 
 ## Status
 
-Day 2. Local infra up (Docker Compose), CI green. Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. db/ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
+Day 2. Local infra up (Docker Compose), CI green. Drizzle schema (Week 1 tables) migrated locally; Better Auth config (F1) next. Monorepo scaffolded: Next.js web placeholder, BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
 
 ## Architecture (one line each)
 
@@ -42,7 +42,7 @@ Bun is the package manager only; Next.js, the worker (tsx) and Vitest run on Nod
 - GST and matching logic lives in `packages/core` as pure functions with unit tests. Write the test first for any tax rule.
 - The LLM reads the bill; code decides whether to trust it. Never "fix" a validation failure by loosening validation.
 - Prompts are versioned files (`packages/ai/prompts/extract.v1.ts`). Changing a prompt = new version file, never edit a used version in place.
-- Every LLM call writes an `extraction_runs` row (model, prompt_version, tokens, cost_paise, latency_ms).
+- Every LLM call writes an `extraction_runs` row (model, prompt_version, tokens, cost_millipaise, latency_ms). LLM cost is in millipaise (1/1000 paise), see D15.
 - Jobs must be idempotent: running one twice gives the same result.
 - No bill contents, images or GSTINs in logs, Sentry or Langfuse payloads. IDs and counts only.
 - Ask-your-books agent: SELECT only on `v_bills` / `v_bill_items`, parsed with a SQL parser, LIMIT 200, 5s timeout, workspace id set server-side.

@@ -1,0 +1,14 @@
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema";
+
+/**
+ * Create a Drizzle client. The URL is passed in (not read from env here) so each app
+ * decides where config comes from and tests can point at their own database.
+ */
+export function createDb(url: string, options: { max?: number } = {}) {
+  const client = postgres(url, { max: options.max ?? 10 });
+  return drizzle(client, { schema });
+}
+
+export type Database = ReturnType<typeof createDb>;

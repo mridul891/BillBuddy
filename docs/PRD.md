@@ -98,7 +98,7 @@ Flow:
 | files                      | id, workspace_id, r2_key, sha256 (unique per workspace), mime, bytes, source                                                                                                   |
 | bills                      | id, workspace_id, file_id, status, vendor_name, vendor_gstin, invoice_no, invoice_date, subtotal, cgst, sgst, igst, total, category, confidence jsonb, validation_errors jsonb |
 | bill_items                 | id, bill_id, description, hsn, qty, rate, gst_rate, amount                                                                                                                     |
-| extraction_runs            | id, bill_id, model, prompt_version, input_tokens, output_tokens, cost_paise, latency_ms, raw_output jsonb, error                                                               |
+| extraction_runs            | id, bill_id, model, prompt_version, input_tokens, output_tokens, cost_millipaise, latency_ms, raw_output jsonb, error                                                          |
 | corrections                | id, bill_id, field, old_value, new_value, user_id                                                                                                                              |
 | bank_statements, bank_txns | txn: date, description, amount, direction, matched_bill_id, match_score, match_status                                                                                          |
 | telegram_links             | user_id, chat_id, link_code, linked_at                                                                                                                                         |
@@ -137,7 +137,8 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 
 - [x] Monorepo scaffold (web, worker, core, db, ai, ui; turbo lint/typecheck/test)
 - [x] Docker Compose up + CI green on GitHub
-- [ ] Drizzle schema + migrations; Better Auth with workspaces
+- [x] Drizzle schema + migrations
+- [ ] Better Auth with workspaces (F1)
 - [ ] Signed upload to R2, files + bills rows, extract-bill job
 - [ ] Extraction with Zod schema; extraction_runs logging
 - [ ] GST validation in packages/core with unit tests
