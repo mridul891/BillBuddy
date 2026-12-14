@@ -7,7 +7,8 @@ import * as schema from "./schema";
  * decides where config comes from and tests can point at their own database.
  */
 export function createDb(url: string, options: { max?: number } = {}) {
-  const client = postgres(url, { max: options.max ?? 10 });
+  // onnotice: silence NOTICEs (e.g. "truncate cascades to table ...") that postgres.js prints by default.
+  const client = postgres(url, { max: options.max ?? 10, onnotice: () => {} });
   return drizzle(client, { schema });
 }
 
