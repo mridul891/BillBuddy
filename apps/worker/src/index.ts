@@ -1,27 +1,36 @@
-import { Worker } from "bullmq";
-import { Redis } from "ioredis";
+import { createDb } from "@billbuddy/db";
+import { createProducer, createRedis, QUEUES } from "@billbuddy/queue";
+import { createStorage } from "@billbuddy/storage";
+import { Queue } from "bullmq";
+import { loadEnv, storageConfig } from "./config";
+import type { Deps } from "./deps";
 import { logger } from "./logger";
-import { QUEUES } from "./queues";
-import { extractBill, type ExtractBillJob } from "./processors/extract-bill";
+import { startWorkers } from "./workers";
 
-const redisUrl = process.env.REDIS_URL ?? "redis://localhost:6379";
-// BullMQ needs maxRetriesPerRequest: null so blocking commands are not cut short.
-const connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+const env = loadEnv();
+const connection = createRedis(env.REDIS_URL);
+const deps: Deps = {
+  db: createDb(env.DATABASE_URL),
+  storage: createStorage(storageConfig(env)),
+  producer: createProducer(connection),
+};
 
-const workers = [
-  new Worker<ExtractBillJob>(QUEUES.extractBill, extractBill, { connection, concurrency: 4 }),
-];
+const workers = startWorkers(deps, connection);
 
-for (const worker of workers) {
-  worker.on("ready", () => logger.info({ queue: worker.name }, "worker ready"));
-  worker.on("failed", (job, err) =>
-    logger.error({ queue: worker.name, jobId: job?.id, err: err.message }, "job failed"),
-  );
-}
+// Upsert, so restarting (or running several workers) keeps exactly one hourly schedule.
+const sweepQueue = new Queue(QUEUES.sweepUploads, { connection });
+await sweepQueue.upsertJobScheduler(
+  "hourly-sweep",
+  { every: 60 * 60 * 1000 },
+  { name: QUEUES.sweepUploads, data: {}, opts: { removeOnComplete: 100, removeOnFail: 100 } },
+);
 
 async function shutdown(signal: string) {
   logger.info({ signal }, "shutting down");
+  // Let running jobs finish, then close connections.
   await Promise.all(workers.map((w) => w.close()));
+  await Promise.all([sweepQueue.close(), deps.producer.close()]);
+  deps.storage.destroy();
   await connection.quit();
   process.exit(0);
 }
