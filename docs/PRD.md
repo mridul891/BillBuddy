@@ -140,7 +140,7 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Drizzle schema + migrations
 - [x] Better Auth with workspaces (F1): Google only (needs OAuth keys to test by hand)
 - [x] Landing, sign-in, app shell, 404 and error pages
-- [ ] Signed upload to R2, files + bills rows, extract-bill job
+- [x] Signed upload to R2, files + bills rows, extract-bill job (extraction itself is the next item)
 - [ ] Extraction with Zod schema; extraction_runs logging
 - [ ] GST validation in packages/core with unit tests
 - [ ] Bills list + review screen

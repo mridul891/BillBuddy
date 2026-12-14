@@ -14,31 +14,36 @@ How to use it:
 
 ## Build log
 
-| Date       | Step                                                                                                       | Decisions  |
-| ---------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
-| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                     | -          |
-| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo         | D1, D2, D4 |
-| 2026-12-09 | Raised Node from 20 to 22                                                                                  | D3         |
-| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                          | D5, D6     |
-| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                            | D7         |
-| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B          | D8         |
-| 2026-12-09 | Switched package manager from pnpm to Bun                                                                  | D9         |
-| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                            | D10        |
-| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                                 | -          |
-| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                                 | -          |
-| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                      | D11, D12   |
-| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                              | -          |
-| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL              | D13-D18    |
-| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages    | D19-D25    |
-| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                                 | D24        |
-| 2026-12-10 | Sign-in is Google only: email/password removed, sign-up page deleted, tests use Better Auth `testUtils`    | D26        |
-| 2026-12-10 | Installed 5 design skill packs (gitignored, pinned in `skills-lock.json`)                                  | D28        |
-| 2026-12-10 | Motion tokens + entrance/dropdown/press animations in `packages/ui`                                        | D27        |
-| 2026-12-10 | Pages: landing (live bill demo), Google sign-in, app shell with avatar menu, bills empty state, 404, error | D28, D29   |
-| 2026-12-10 | Three parallel reviews (interface, motion, viewport) and their fixes                                       | D31        |
-| 2026-12-10 | Restyled landing, sign-in and 404 after autosend.com: paper ground, hairline panels, serif display         | D30        |
-| 2026-12-10 | Fonts: Space Grotesk headings/buttons + DM Sans body, app-wide, after notyetlaunched.xyz                   | D32        |
-| 2026-12-10 | Landing #02 rebuilt as a stageshow bento (hero checks tile, stat, component, object, collection)           | D33        |
+| Date       | Step                                                                                                            | Decisions  |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                          | -          |
+| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo              | D1, D2, D4 |
+| 2026-12-09 | Raised Node from 20 to 22                                                                                       | D3         |
+| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                               | D5, D6     |
+| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                                 | D7         |
+| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B               | D8         |
+| 2026-12-09 | Switched package manager from pnpm to Bun                                                                       | D9         |
+| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                                 | D10        |
+| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                                      | -          |
+| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                                      | -          |
+| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                           | D11, D12   |
+| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                                   | -          |
+| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL                   | D13-D18    |
+| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages         | D19-D25    |
+| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                                      | D24        |
+| 2026-12-10 | Sign-in is Google only: email/password removed, sign-up page deleted, tests use Better Auth `testUtils`         | D26        |
+| 2026-12-10 | Installed 5 design skill packs (gitignored, pinned in `skills-lock.json`)                                       | D28        |
+| 2026-12-10 | Motion tokens + entrance/dropdown/press animations in `packages/ui`                                             | D27        |
+| 2026-12-10 | Pages: landing (live bill demo), Google sign-in, app shell with avatar menu, bills empty state, 404, error      | D28, D29   |
+| 2026-12-10 | Three parallel reviews (interface, motion, viewport) and their fixes                                            | D31        |
+| 2026-12-10 | Restyled landing, sign-in and 404 after autosend.com: paper ground, hairline panels, serif display              | D30        |
+| 2026-12-10 | Fonts: Space Grotesk headings/buttons + DM Sans body, app-wide, after notyetlaunched.xyz                        | D32        |
+| 2026-12-10 | Landing #02 rebuilt as a stageshow bento (hero checks tile, stat, component, object, collection)                | D33        |
+| 2026-12-14 | F2: core upload rules test-first (magic bytes, 10 MB, sha256, months); `@billbuddy/storage`, `@billbuddy/queue` | D34, D39   |
+| 2026-12-14 | Migration 0002: `files.status`, `files.original_name`, `jobs` table (generated, applied to test DBs)            | D36, D37   |
+| 2026-12-14 | Worker: process-upload, extract-bill (stub), build-download, sweep-uploads, all tracked in `jobs`               | D35-D38    |
+| 2026-12-14 | Web: sign, bills, file URL, downloads and jobs routes; `/app` upload with progress, list with polling           | D34, D37   |
+| 2026-12-14 | Integration tests on real Postgres, Redis and SeaweedFS (103 tests in total); CI runs Redis and S3              | D39        |
 
 ---
 
@@ -318,3 +323,54 @@ How to use it:
 - **Why:** The bento rules: not every tile is UI, one clear hero, one moving tile, short copy outside the picture, and every string said once.
 - **Alternatives:** Vendor the stageshow kit's `Stage` (not vendored, D28); keep the two side-by-side panels (flat and repetitive).
 - **Trade-offs:** The kit's film and gate scripts can't check a component built without its `Stage`, so this grid was checked by hand in the browser at 1440, 1024 and 390 (no overflow, no tap target under 44 px, no text under 10 px). The `checks-preview` and `report-preview` components were removed.
+
+### D34. Bytes go browser -> storage directly; only heavy work is queued
+
+- **Context:** The request was to keep every bill in Cloudflare R2 (never on the app server) and to run uploads and retrievals through a queue with retries and status tracking.
+- **Decision:** The browser gets a 5-minute presigned PUT from `POST /api/uploads/sign` and uploads straight to R2. Content-Type and Content-Length are part of the signature, so the store itself refuses a different type or size (tested against SeaweedFS and from a real browser: 403). After the PUT, `POST /api/bills` creates the bill and queues the work _about_ the file. Opening one bill is a synchronous 5-minute signed GET (`GET /api/files/:id/url`), not a job. Only heavy retrieval, a month's originals as a zip, is a job (`build-download`).
+- **Why:** File bytes in a queue payload or through a Vercel function would hit size limits (Redis memory, Vercel's 4.5 MB body cap) and cost bandwidth twice. Queueing a single-file read would turn a 50 ms redirect into a polling loop for no gain: the store already serves bytes reliably. The queue earns its place where work is slow or can fail: verification, extraction, zipping.
+- **Alternatives:** Proxy uploads through a route handler (simple, but body limits and double bandwidth); queue every read (latency and complexity with nothing to retry).
+- **Trade-offs:** The client must call two endpoints around the PUT. R2 needs a CORS rule for the app origin (README); SeaweedFS allows any origin by default, so local dev won't catch a missing rule.
+
+### D35. A separate `process-upload` job verifies the bytes before extraction
+
+- **Decision:** The worker HEADs the object, checks the size, sniffs the magic bytes (`sniffMime` in core: JPG, PNG, PDF, HEIC brands) against the declared type, and recomputes the sha256 against the one the browser sent. Only then does the file become `verified` and `extract-bill` get queued. Byte problems throw `PermanentJobError` (a BullMQ `UnrecoverableError`), so they fail at once, without retries. A missing object or a storage/DB error is retryable (3 attempts, exponential backoff). On final failure the bill becomes `failed` with a short fixed reason; the file is never deleted.
+- **Why:** The signed headers stop a different size or type at upload, but not a renamed file (an `.exe` declared as `image/png` with the right length). Checking magic bytes is the PRD's security requirement, and the hash check means the stored bytes are the ones deduplicated on. Splitting this from extraction means the LLM never sees an unverified file, and each queue gets its own concurrency and retry behaviour.
+- **Alternatives:** Verify inside `extract-bill` (one queue, but extraction retries would redo verification, and failures would mix byte problems with LLM problems); trust the client's type (fails the PRD's magic-byte check).
+- **Trade-offs:** One extra hop (milliseconds) per bill. The worker downloads each file once to hash it; at 10 MB maximum this is fine, and extraction will need the bytes anyway.
+
+### D36. Job status lives in Postgres; BullMQ job id = `jobs.id`; commit, then enqueue
+
+- **Decision:** A `jobs` table (workspace, kind, subject, input, result, status, attempts, last_error, timings) mirrors each BullMQ job. The worker's `tracked()` wrapper sets `active` on start, back to `queued` with the error between retries, then `succeeded` or `failed`. `GET /api/jobs/:id` reads this table, scoped by workspace. The row's id is the BullMQ job id. A partial unique index on `(kind, subject_id)` gives one upload job per file and one extraction per bill. Route handlers commit the rows first and enqueue after; the hourly sweep re-enqueues any row still `queued` with 0 attempts after 10 minutes.
+- **Why:** Redis evicts finished jobs (`removeOnComplete`) and isn't scoped by tenant; Postgres is durable, queryable ("all failed jobs this week") and filtered by `workspace_id` like everything else. Using the row id as the job id makes every enqueue idempotent: BullMQ ignores a duplicate id, so a retried request or a sweep re-enqueue can't double-process. Commit-then-enqueue plus the sweep is a light form of the outbox pattern: if Redis is down between the two steps, the work is delayed, not lost.
+- **Alternatives:** Read status from BullMQ (`queue.getJob`): no history after eviction and no tenant scoping. A full transactional outbox table with a relay process: stronger ordering, but more moving parts than this needs. Enqueue first, then commit: a crash leaves a job pointing at rows that don't exist.
+- **Trade-offs:** Two writes per state change. The row can lag BullMQ by one step if the worker dies mid-update; the next attempt corrects it.
+
+### D37. Dedupe on sha256, resume pending uploads, rate-limit from the database
+
+- **Decision:** `files.status` is `pending | verified | rejected`. Signing the same bytes again (same workspace and sha256) returns `duplicate` with the existing bill if there is one, or re-signs the same pending file if the earlier upload never finished. A new upload is refused with 429 (`RateLimitedError`, new in core) once a workspace has created 60 files in the last hour, counted in Postgres. The sweep deletes pending files older than 24 hours that never got a bill (object and row), re-checking "no bill" inside the delete. `files.original_name` keeps the user's file name for display and downloads; object keys are `ws/{workspaceId}/files/{fileId}`, with ids only.
+- **Why:** The hash check runs before any byte is uploaded, so a duplicate costs neither bandwidth nor an LLM call (PRD cost goal). Resuming means a flaky phone connection doesn't leave orphan rows that block a retry through the unique hash. A DB count needs no extra service and is exact; at 60 an hour it's one indexed query. Keeping names out of keys keeps bill details out of storage logs.
+- **Alternatives:** A Redis token bucket for rate limiting (faster, but one more failure mode; worth it if limits get tighter or broader); `abandoned` as a status instead of deleting (would keep blocking a re-upload of the same bytes).
+- **Trade-offs:** The rate limit counts rows, so a pending upload that is later swept still counted for that hour. Rejected files are kept (never lose a file), so re-uploading the identical bad bytes returns the failed bill as a duplicate.
+
+### D38. Month zips are streamed and expire after a day
+
+- **Decision:** `build-download` selects the month's verified files, reads them one at a time, and writes a zip with fflate's streaming `Zip` (stored, not compressed) into a multipart upload (`@aws-sdk/lib-storage`) at `ws/{ws}/downloads/{jobId}.zip`, with backpressure. The job result holds the key and count; `GET /api/jobs/:id` turns the key into a 5-minute signed link. The sweep deletes zips a day after they finish.
+- **Why:** 200 bills at up to 10 MB each won't fit comfortably in a worker's memory; streaming keeps it to about one file. JPG, HEIC and PDF are already compressed, so deflate would spend CPU for almost nothing. The zip is a convenience copy; the originals stay put.
+- **Alternatives:** `zipSync` in memory (simplest, unsafe at the top end); a zip built per request in a route handler (Vercel time and memory limits).
+- **Trade-offs:** Concurrency 1 for this queue, so two users' zips run one after the other. Fine at current scale; raise it when needed.
+
+### D39. Shared `storage` and `queue` packages; isolated integration tests
+
+- **Decision:**
+  - `@billbuddy/storage` wraps the S3 client: path-style URLs, and checksums only when required, because SDK v3's default CRC32 checksums aren't supported by R2/SeaweedFS presigned uploads.
+  - `@billbuddy/queue` holds queue names, Zod payload schemas, retry defaults and the producer, so web and worker agree at compile time and the worker re-parses at runtime.
+  - Neither package reads env. The web app parses S3/Redis env lazily on first use (`server/infra.ts`), so a missing key breaks uploads with a clear message instead of the landing page.
+  - `bullmq` is `serverExternalPackages`, and it and `@aws-sdk/client-s3` are direct deps of `apps/web`, because Bun's isolated installs left them unresolvable from the web app (a dev-server warning, caught in the browser check).
+  - Tests use the real services, isolated per suite:
+    - The worker has its own `billbuddy_worker_test` database, because turbo runs suites in parallel and each truncates.
+    - Every run gets its own BullMQ key prefix, so a running dev worker never takes test jobs.
+    - Each suite has its own bucket.
+  - CI starts Redis and SeaweedFS with `docker compose up -d redis s3` (SeaweedFS needs its config file mounted, which service containers can't do before checkout).
+- **Why:** The guarantees under test (signed-header enforcement, retries, backoff, idempotent enqueues, cascade rules) belong to the real systems; mocks would have passed while the real store or queue behaved differently.
+- **Trade-offs:** `bun run test` needs Docker running. Retry tests use a 300 ms fixed backoff instead of production's exponential 2 s / 4 s.
