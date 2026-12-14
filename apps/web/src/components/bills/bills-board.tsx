@@ -1,0 +1,288 @@
+"use client";
+
+import { Button } from "@billbuddy/ui/components/button";
+import { cn } from "@billbuddy/ui/lib/utils";
+import { Download, FileText, Loader2, Upload } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { checkFile, declaredMime, postJson, putWithProgress, sha256Hex } from "@/lib/upload-client";
+
+export type BillRow = {
+  id: string;
+  status: "processing" | "needs_review" | "ready" | "failed";
+  failureReason: string | null;
+  createdAt: string;
+  fileId: string;
+  fileName: string | null;
+};
+
+type Pending = { key: string; name: string; progress: number; error: string | null };
+type SignResult =
+  | { status: "upload"; fileId: string; uploadUrl: string; headers: Record<string, string> }
+  | { status: "duplicate"; fileId: string; billId: string };
+type JobStatus = {
+  status: "queued" | "active" | "succeeded" | "failed";
+  error: string | null;
+  count: number | null;
+  downloadUrl: string | null;
+};
+
+const STATUS_LABEL: Record<BillRow["status"], string> = {
+  processing: "Processing",
+  needs_review: "Needs review",
+  ready: "Ready",
+  failed: "Failed",
+};
+
+const STATUS_CLASS: Record<BillRow["status"], string> = {
+  processing: "bg-secondary text-secondary-foreground",
+  needs_review: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  ready: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
+  failed: "bg-destructive/10 text-destructive",
+};
+
+const POLL_MS = 2_500;
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+
+export function BillsBoard({ initialBills }: { initialBills: BillRow[] }) {
+  const [bills, setBills] = useState(initialBills);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const refresh = useCallback(async () => {
+    const res = await fetch("/api/bills", { cache: "no-store" });
+    if (res.ok) setBills(((await res.json()) as { bills: BillRow[] }).bills);
+  }, []);
+
+  // Poll only while something is processing and the tab is visible.
+  const processing = bills.some((b) => b.status === "processing");
+  useEffect(() => {
+    if (!processing) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, POLL_MS);
+    return () => clearInterval(id);
+  }, [processing, refresh]);
+
+  const patch = (key: string, p: Partial<Pending>) =>
+    setPending((list) => list.map((x) => (x.key === key ? { ...x, ...p } : x)));
+
+  async function uploadOne(file: File) {
+    const key = crypto.randomUUID();
+    const problem = checkFile(file);
+    setPending((list) => [...list, { key, name: file.name, progress: 0, error: problem }]);
+    if (problem) return;
+    try {
+      const sign = await postJson<SignResult>("/api/uploads/sign", {
+        name: file.name,
+        mime: declaredMime(file),
+        bytes: file.size,
+        sha256: await sha256Hex(file),
+      });
+      if (sign.status === "duplicate") {
+        setPending((list) => list.filter((x) => x.key !== key));
+        setNotice(`${file.name} is already in your bills.`);
+        return;
+      }
+      await putWithProgress(sign.uploadUrl, file, sign.headers, (f) => patch(key, { progress: f }));
+      await postJson("/api/bills", { fileId: sign.fileId });
+      setPending((list) => list.filter((x) => x.key !== key));
+      await refresh();
+    } catch (err) {
+      patch(key, { error: err instanceof Error ? err.message : "Upload failed" });
+    }
+  }
+
+  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    setNotice(null);
+    // One at a time keeps progress honest on slow phone connections.
+    void picked.reduce((p, f) => p.then(() => uploadOne(f)), Promise.resolve());
+  }
+
+  async function openFile(fileId: string) {
+    // Open the tab synchronously so pop-up blockers allow it, then point it at the signed URL.
+    const tab = window.open("", "_blank");
+    const res = await fetch(`/api/files/${fileId}/url`);
+    if (res.ok && tab) tab.location.href = ((await res.json()) as { url: string }).url;
+    else tab?.close();
+  }
+
+  const empty = bills.length === 0 && pending.length === 0;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="grid gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Bills</h1>
+          <p className="text-sm text-muted-foreground">
+            Every bill you add, read and checked against GST rules.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {bills.length > 0 && <MonthDownload />}
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/heic,.heic,.heif,application/pdf"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={onPick}
+          />
+          <Button onClick={() => inputRef.current?.click()} className="max-sm:h-11">
+            <Upload aria-hidden="true" />
+            Upload a bill
+          </Button>
+        </div>
+      </div>
+
+      <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm text-muted-foreground">
+        {notice}
+      </p>
+
+      {empty ? (
+        <section
+          aria-labelledby="empty-title"
+          className="mt-5 grid place-items-center rounded-xl border border-dashed px-6 py-20 text-center"
+        >
+          <div className="grid max-w-sm justify-items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground">
+              <FileText aria-hidden="true" className="size-5" />
+            </span>
+            <h2 id="empty-title" className="text-base font-medium">
+              No bills yet
+            </h2>
+            <p className="text-sm text-pretty text-muted-foreground">
+              Add a photo or PDF of a bill: JPG, PNG, HEIC or PDF, up to 10 MB. BillBuddy reads the
+              vendor, GSTIN and tax split, checks the totals, and files it for your CA.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <ul className="mt-5 divide-y rounded-xl border">
+          {pending.map((p) => (
+            <li key={p.key} className="flex items-center gap-4 px-4 py-3">
+              <span className="min-w-0 flex-1 truncate text-sm" title={p.name}>
+                {p.name}
+              </span>
+              {p.error ? (
+                <span className="text-sm text-destructive">{p.error}</span>
+              ) : (
+                <span className="flex items-center gap-3 text-sm text-muted-foreground tabular-nums">
+                  <span className="h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
+                    <span
+                      className="block h-full origin-left bg-primary transition-transform duration-150"
+                      style={{ transform: `scaleX(${p.progress})` }}
+                    />
+                  </span>
+                  {Math.round(p.progress * 100)}%
+                </span>
+              )}
+            </li>
+          ))}
+          {bills.map((b) => (
+            <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+              <span className="min-w-0 flex-1 truncate text-sm" title={b.fileName ?? undefined}>
+                {b.fileName ?? "Bill"}
+              </span>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {dateFmt.format(new Date(b.createdAt))}
+              </span>
+              <span
+                className={cn(
+                  "inline-flex w-28 items-center justify-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  STATUS_CLASS[b.status],
+                )}
+                title={b.failureReason ?? undefined}
+              >
+                {b.status === "processing" && (
+                  <Loader2
+                    aria-hidden="true"
+                    className="size-3 animate-spin motion-reduce:hidden"
+                  />
+                )}
+                {STATUS_LABEL[b.status]}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="max-sm:h-11"
+                onClick={() => void openFile(b.fileId)}
+              >
+                Open
+              </Button>
+              {b.status === "failed" && b.failureReason && (
+                <p className="basis-full text-xs text-destructive">{b.failureReason}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** Zip this month's originals in the background, then offer the link. */
+function MonthDownload() {
+  const [job, setJob] = useState<{ id: string } & Partial<JobStatus>>();
+  const [error, setError] = useState<string | null>(null);
+  const running = job && job.status !== "succeeded" && job.status !== "failed";
+
+  useEffect(() => {
+    if (!job || !running) return;
+    const id = setInterval(async () => {
+      const res = await fetch(`/api/jobs/${job.id}`, { cache: "no-store" });
+      if (res.ok) setJob({ id: job.id, ...((await res.json()) as JobStatus) });
+    }, 1_500);
+    return () => clearInterval(id);
+  }, [job, running]);
+
+  async function start() {
+    setError(null);
+    try {
+      const { jobId } = await postJson<{ jobId: string }>("/api/downloads", { month: thisMonth() });
+      setJob({ id: jobId, status: "queued" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't start the download");
+    }
+  }
+
+  if (job?.status === "succeeded") {
+    return job.downloadUrl ? (
+      <Button asChild variant="outline" className="max-sm:h-11">
+        <a href={job.downloadUrl}>
+          <Download aria-hidden="true" />
+          Save zip ({job.count})
+        </a>
+      </Button>
+    ) : (
+      <span className="self-center text-sm text-muted-foreground">No checked files this month</span>
+    );
+  }
+  return (
+    <>
+      <Button
+        variant="outline"
+        disabled={running}
+        onClick={() => void start()}
+        className="max-sm:h-11"
+      >
+        {running ? (
+          <Loader2 aria-hidden="true" className="animate-spin motion-reduce:hidden" />
+        ) : (
+          <Download aria-hidden="true" />
+        )}
+        {running ? "Zipping…" : "This month's originals"}
+      </Button>
+      {(error || job?.status === "failed") && (
+        <span className="self-center text-sm text-destructive">
+          {error ?? job?.error ?? "Download failed"}
+        </span>
+      )}
+    </>
+  );
+}
