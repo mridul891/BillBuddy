@@ -3,7 +3,7 @@
  * nothing here knows about HTTP itself, so core stays framework-free.
  */
 export type DomainErrorCode =
-  "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT";
+  "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED";
 
 const HTTP_STATUS: Record<DomainErrorCode, number> = {
   VALIDATION: 400,
@@ -11,6 +11,7 @@ const HTTP_STATUS: Record<DomainErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  RATE_LIMITED: 429,
 };
 
 /** The single place error codes become HTTP statuses (used by route handlers). */
@@ -57,5 +58,12 @@ export class ForbiddenError extends DomainError {
 export class ConflictError extends DomainError {
   constructor(message: string) {
     super("CONFLICT", message);
+  }
+}
+
+/** Too many requests in a window (e.g. 60 uploads an hour per workspace). */
+export class RateLimitedError extends DomainError {
+  constructor(message: string) {
+    super("RATE_LIMITED", message);
   }
 }
