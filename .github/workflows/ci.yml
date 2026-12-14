@@ -5,6 +5,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      # Same image as docker-compose.yml. Web DB tests create and migrate their own `billbuddy_test` database.
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: billbuddy
+          POSTGRES_PASSWORD: billbuddy
+          POSTGRES_DB: billbuddy
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U billbuddy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://billbuddy:billbuddy@localhost:5432/billbuddy
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

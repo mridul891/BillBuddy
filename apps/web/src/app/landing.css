@@ -1,0 +1,63 @@
+/*
+ * Landing look, after autosend.com (D30): warm paper ground, white panels framed by 1px
+ * hairlines; Space Grotesk headings and labels with DM Sans body, as on notyetlaunched.xyz
+ * (D32). Scoped to .landing (landing, sign-in, 404).
+ */
+.landing {
+  --paper: oklch(0.975 0.005 85);
+  --hair: oklch(0.9 0.006 85);
+  --g: 20px;
+  background: var(--paper);
+  color: var(--foreground);
+}
+@media (min-width: 640px) {
+  .landing {
+    --g: 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .landing {
+    --g: 64px;
+  }
+}
+
+.landing .wrap {
+  width: min(1120px, 100% - 2 * var(--g));
+  margin-inline: auto;
+}
+
+/* Display: Space Grotesk 500 with tight tracking; emphasis words in italic. */
+.landing .display {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+.landing .display em {
+  font-style: italic;
+}
+
+/* Small caps labels: eyebrows, row titles, actions. */
+.landing .caps {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+/* A white panel framed by one hairline; inner rows divide with the same hairline. */
+.landing .panel {
+  background: var(--card);
+  border: 1px solid var(--hair);
+}
+.landing .hair {
+  border-color: var(--hair);
+}
+
+/* Ground behind a product window: a soft tint and a faint dot grid. */
+.landing .stage-ground {
+  background:
+    radial-gradient(circle at 1px 1px, oklch(0.55 0.02 260 / 0.14) 1px, transparent 0) 0 0 / 16px
+      16px,
+    linear-gradient(160deg, oklch(0.95 0.03 255), oklch(0.97 0.012 85) 70%);
+}

@@ -12,3 +12,13 @@ __pycache__/
 .venv/
 .DS_Store
 *.tsbuildinfo
+
+# Third-party agent skills: installed from skills-lock.json with `npx skills install`.
+# Only the project's own skills are tracked.
+.claude/skills/*
+!.claude/skills/commit/
+!.claude/skills/db-change/
+!.claude/skills/eval/
+!.claude/skills/feature/
+!.claude/skills/progress/
+.taste-skill/
