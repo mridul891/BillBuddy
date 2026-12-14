@@ -33,6 +33,35 @@ Sign-in is Google only (D26). To sign in locally, create an OAuth client in Goog
 `http://localhost:3000/api/auth/callback/google`, then set `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` in `.env`. Without them, `/sign-in` shows a setup note instead of the button.
 
+### Bill storage and background jobs
+
+Bills go straight from the browser to object storage with a 5-minute signed URL; the bytes never
+pass through the web app, Redis or a job payload. `bun run dev` also starts the worker, which
+verifies each upload (size, magic bytes, sha256), queues extraction, builds month zips on request
+and runs an hourly sweep. Job status lives in the `jobs` table (D34-D38).
+
+Locally this is SeaweedFS on `:9000` (the `bills` bucket above; tests create their own buckets).
+For Cloudflare R2:
+
+1. Create a private bucket (R2 -> Create bucket), e.g. `billbuddy-bills`. No public access.
+2. Create an API token (R2 -> Manage API tokens) with **Object Read & Write** on that bucket only.
+3. Set in `.env` (or Vercel and Railway): `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`,
+   `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+4. Add a CORS rule on the bucket so browsers can upload (SeaweedFS allows any origin by default; R2 doesn't):
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["http://localhost:3000", "https://<your-app-domain>"],
+       "AllowedMethods": ["PUT", "GET"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+5. Optional: a lifecycle rule deleting `ws/*/downloads/` after 2 days, as a backstop to the sweep.
+
 ## Claude Code in this repo
 
 | What           | Where                         | Use                                                                                                  |

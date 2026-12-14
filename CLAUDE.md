@@ -7,19 +7,21 @@ Build log and decision records (what was done, why, alternatives): @docs/DECISIO
 
 ## Status
 
-Day 2. Local infra up (Docker Compose), CI green. Drizzle schema (Week 1 tables) migrated locally. F1 done: Google-only sign-in (D26; needs `GOOGLE_CLIENT_ID`/`SECRET` in `.env`), workspace per user, `requireWorkspace()` / `requireApiWorkspace()` in apps/web/src/server/session.ts. `bun run test` needs Docker up (web DB tests use `billbuddy_test`). Monorepo scaffolded: Web pages: landing (autosend-style look D30, Space Grotesk + DM Sans D32, stageshow bento D33) with a live bill demo, `/sign-in`, `/app` shell with bills empty state, 404, error. Motion tokens in packages/ui globals.css (D27). Design skills are gitignored; restore with `npx skills install` (D28), BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
+Day 3. F2 upload done (D34-D38): browser PUTs to R2/SeaweedFS via signed URL, `POST /api/bills` creates the bill and queues `process-upload` (verify) -> `extract-bill` (still a stub), month zips via `build-download`, hourly `sweep-uploads`; status in the `jobs` table. Tests need Docker up (Postgres, Redis, SeaweedFS). Local infra up (Docker Compose), CI green. Drizzle schema (Week 1 tables) migrated locally. F1 done: Google-only sign-in (D26; needs `GOOGLE_CLIENT_ID`/`SECRET` in `.env`), workspace per user, `requireWorkspace()` / `requireApiWorkspace()` in apps/web/src/server/session.ts. `bun run test` needs Docker up (web DB tests use `billbuddy_test`). Monorepo scaffolded: Web pages: landing (autosend-style look D30, Space Grotesk + DM Sans D32, stageshow bento D33) with a live bill demo, `/sign-in`, `/app` shell with bills empty state, 404, error. Motion tokens in packages/ui globals.css (D27). Design skills are gitignored; restore with `npx skills install` (D28), BullMQ worker with a stub `extract-bill` processor, `packages/core` money utils + typed errors. ai/ui are shells. Internal packages ship TS source (no build step). Work follows the week plan in docs/PRD.md. Feature IDs (F1..F14) refer to the PRD table.
 
 ## Architecture (one line each)
 
 - `apps/web` - Next.js 15 App Router on Vercel. UI, auth (Better Auth), route handlers, ask-your-books agent. Never calls the LLM for extraction.
-- `apps/worker` - Node service on Railway. BullMQ processors: `extract-bill`, `validate-bill`, `parse-statement`, `reconcile`, `build-export`.
+- `apps/worker` - Node service on Railway. BullMQ processors: `process-upload`, `extract-bill`, `build-download`, `sweep-uploads`; later `validate-bill`, `parse-statement`, `reconcile`, `build-export`.
 - `packages/core` - pure TypeScript: Zod schemas, GST validation, money utils, matching logic. No I/O, no framework imports.
 - `packages/db` - Drizzle schema, migrations, read-only agent views.
 - `packages/ai` - versioned prompts, extraction calls (Vercel AI SDK), agent tools, model config.
 - `packages/ui` - shared shadcn/ui components.
+- `packages/storage` - S3 client for R2 (SeaweedFS locally): signed PUT/GET, head, get, streamed upload.
+- `packages/queue` - BullMQ queue names, Zod job payloads, default retry options, producer.
 - `evals/` - labeled bills + `run_eval.py` (Python).
 
-Flow: browser uploads straight to R2 via signed URL -> `POST /api/bills` enqueues `extract-bill` -> worker extracts, logs `extraction_runs`, validates -> bill becomes `ready` or `needs_review`.
+Flow: browser uploads straight to R2 via signed URL -> `POST /api/bills` enqueues `process-upload` (size, magic bytes, sha256) -> `extract-bill` -> worker extracts, logs `extraction_runs`, validates -> bill becomes `ready` or `needs_review`.
 
 ## Commands
 

@@ -28,6 +28,11 @@ jobs:
       # Next.js, the worker (tsx) and Vitest still run on Node; Bun is the package manager.
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc }
+      # Redis and S3 (SeaweedFS) from the same compose file as local dev. SeaweedFS needs its
+      # config file mounted, which service containers can't do before checkout.
+      - run: docker compose up -d redis s3
+      - name: Wait for S3
+        run: timeout 60 bash -c 'until curl -s -o /dev/null http://localhost:9000; do sleep 1; done'
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck

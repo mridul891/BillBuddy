@@ -10,5 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "zod": "^4"
+  }
 }
