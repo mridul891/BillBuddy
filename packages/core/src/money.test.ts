@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPaise, toPaise } from "./money";
+import { formatPaise, paiseToInput, toPaise } from "./money";
 import { ValidationError } from "./errors";
 
 describe("toPaise", () => {
@@ -45,5 +45,18 @@ describe("formatPaise", () => {
 
   it("round-trips with toPaise", () => {
     expect(toPaise(formatPaise(98765432))).toBe(98765432);
+  });
+});
+
+describe("paiseToInput", () => {
+  it("writes paise as a plain rupee string a form field can hold", () => {
+    expect(paiseToInput(76_700)).toBe("767.00");
+    expect(paiseToInput(5)).toBe("0.05");
+    expect(paiseToInput(-1_050)).toBe("-10.50");
+    expect(paiseToInput(null)).toBe("");
+  });
+
+  it("round-trips with toPaise", () => {
+    expect(toPaise(paiseToInput(123_456_789))).toBe(123_456_789);
   });
 });

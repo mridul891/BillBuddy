@@ -37,3 +37,14 @@ describe("domain errors", () => {
     expect(err).toBeInstanceOf(Error);
   });
 });
+
+describe("ValidationError fields", () => {
+  it("can carry per-field messages for forms", () => {
+    const err = new ValidationError("Check the highlighted fields", [
+      { field: "total", message: "Use an amount like 1,234.50" },
+    ]);
+    expect(err.code).toBe("VALIDATION");
+    expect(err.fields).toEqual([{ field: "total", message: "Use an amount like 1,234.50" }]);
+    expect(new ValidationError("x").fields).toEqual([]);
+  });
+});
