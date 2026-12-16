@@ -143,7 +143,7 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Signed upload to R2, files + bills rows, extract-bill job (extraction itself is the next item)
 - [x] Extraction with Zod schema; extraction_runs logging (also escalation, duplicate check and spend cap, D41-D43)
 - [x] GST validation in packages/core with unit tests
-- [ ] Bills list + review screen
+- [x] Bills list + review screen (F5, F6: D45-D47)
 - [ ] Deployed: Vercel + Railway/Fly, Neon, Upstash
 - [ ] Start collecting real bills for labeling
 

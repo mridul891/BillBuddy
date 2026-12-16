@@ -16,6 +16,7 @@ vi.mock("next/headers", () => ({
 const { auth } = await import("../auth");
 const { db } = await import("../db");
 const uploads = await import("../uploads");
+const billsApi = await import("../bills");
 const { POST: signRoute } = await import("../../app/api/uploads/sign/route");
 const test = ((await auth.$context) as unknown as { test: TestHelpers }).test;
 
@@ -176,7 +177,7 @@ describe("upload service", () => {
       code: "NOT_FOUND",
     });
     await expect(uploads.getJob(deps, ws, jobId)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(await uploads.listBills(deps, ws)).toEqual([]);
+    expect((await billsApi.listBills(deps, ws)).bills).toEqual([]);
   });
 
   it("a finished download job comes back with a signed link", async () => {

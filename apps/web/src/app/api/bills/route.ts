@@ -2,7 +2,8 @@ import { z } from "zod";
 import { handleRoute } from "@/server/http";
 import { requireApiWorkspace } from "@/server/session";
 import { uploadDeps } from "@/server/upload-deps";
-import { createBill, listBills } from "@/server/uploads";
+import { listBills } from "@/server/bills";
+import { createBill } from "@/server/uploads";
 
 const createBillSchema = z.object({ fileId: z.uuid() });
 
@@ -13,7 +14,9 @@ export const POST = handleRoute(async (req) => {
   return Response.json(await createBill(uploadDeps, workspaceId, fileId), { status: 202 });
 });
 
-export const GET = handleRoute(async () => {
+/** Filters: month, category, status, q (vendor search), cursor (next page). */
+export const GET = handleRoute(async (req) => {
   const { workspaceId } = await requireApiWorkspace();
-  return Response.json({ bills: await listBills(uploadDeps, workspaceId) });
+  const query = Object.fromEntries(new URL(req.url).searchParams);
+  return Response.json(await listBills(uploadDeps, workspaceId, query));
 });

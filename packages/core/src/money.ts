@@ -42,3 +42,14 @@ export function formatPaise(paise: Paise): string {
   const body = `₹${grouped}.${String(rest).padStart(2, "0")}`;
   return paise < 0 ? `-${body}` : body;
 }
+
+/** Paise as a plain rupee string for a form input: 76700 -> "767.00", null -> "". */
+export function paiseToInput(paise: Paise | null): string {
+  if (paise === null) return "";
+  if (!Number.isSafeInteger(paise)) {
+    throw new ValidationError(`Paise must be an integer, got ${paise}`);
+  }
+  const abs = Math.abs(paise);
+  const body = `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return paise < 0 ? `-${body}` : body;
+}

@@ -9,7 +9,9 @@ import {
 } from "@billbuddy/ai";
 import {
   billExtractionSchema,
+  cleanHsn,
   decideStatus,
+  indiaToday,
   normalizeExtraction,
   shouldEscalate,
   validateBill,
@@ -18,10 +20,18 @@ import {
   type NormalizedBill,
   type ValidationIssue,
 } from "@billbuddy/core";
-import { billItems, bills, extractionRuns, files, workspaces } from "@billbuddy/db";
+import {
+  billItems,
+  bills,
+  DUPLICATE_INVOICE_ISSUE,
+  extractionRuns,
+  files,
+  findDuplicateInvoice,
+  workspaces,
+} from "@billbuddy/db";
 import { payloadSchemas, QUEUES, type Payload } from "@billbuddy/queue";
 import type { Job } from "bullmq";
-import { and, desc, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Deps } from "../deps";
 import { logger } from "../logger";
 import { prepareBillFile } from "../prepare-file";
@@ -32,7 +42,7 @@ type ExtractBillJob = Payload<typeof QUEUES.extractBill>;
 
 /** YYYY-MM-DD in India, and the instant that day started there (for the daily spend cap). */
 export function indiaDay(now: Date) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+  const today = indiaToday(now);
   return { today, start: new Date(`${today}T00:00:00+05:30`) };
 }
 
@@ -186,22 +196,13 @@ export function createExtractBill(deps: Deps) {
     };
 
     const duplicateIssues = async (bill: NormalizedBill): Promise<ValidationIssue[]> => {
-      if (!bill.vendorGstin || !bill.invoiceNo) return [];
-      const [dup] = await db
-        .select({ id: bills.id })
-        .from(bills)
-        .where(
-          and(
-            eq(bills.workspaceId, workspaceId),
-            eq(bills.vendorGstin, bill.vendorGstin),
-            eq(bills.invoiceNo, bill.invoiceNo),
-            ne(bills.id, billId),
-          ),
-        )
-        .limit(1);
-      return dup
-        ? [{ code: "DUPLICATE_INVOICE", message: "Same seller GSTIN and invoice number as another bill" }]
-        : [];
+      const dup = await findDuplicateInvoice(db, {
+        workspaceId,
+        vendorGstin: bill.vendorGstin,
+        invoiceNo: bill.invoiceNo,
+        excludeBillId: billId,
+      });
+      return dup ? [{ ...DUPLICATE_INVOICE_ISSUE }] : [];
     };
 
     if (await overBudget()) {
@@ -277,7 +278,7 @@ export function createExtractBill(deps: Deps) {
             billId,
             lineNo: it.lineNo,
             description: it.description,
-            hsn: it.hsn ? it.hsn.replace(/\W/g, "").slice(0, 8) || null : null,
+            hsn: cleanHsn(it.hsn)?.slice(0, 8) ?? null,
             qty: it.qty,
             rate: it.rate,
             gstRateBp: it.gstRateBp,
