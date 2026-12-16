@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPaise } from "@billbuddy/core";
 import { Button } from "@billbuddy/ui/components/button";
 import { cn } from "@billbuddy/ui/lib/utils";
 import { Download, FileText, Loader2, Upload } from "lucide-react";
@@ -13,6 +14,10 @@ export type BillRow = {
   createdAt: string;
   fileId: string;
   fileName: string | null;
+  /** Filled in by extraction; null while processing or if the model couldn't read it. */
+  vendorName: string | null;
+  /** Integer paise. */
+  total: number | null;
 };
 
 type Pending = { key: string; name: string; progress: number; error: string | null };
@@ -187,8 +192,11 @@ export function BillsBoard({ initialBills }: { initialBills: BillRow[] }) {
           {bills.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
               <span className="min-w-0 flex-1 truncate text-sm" title={b.fileName ?? undefined}>
-                {b.fileName ?? "Bill"}
+                {b.vendorName ?? b.fileName ?? "Bill"}
               </span>
+              {b.total !== null && (
+                <span className="font-mono text-sm tabular-nums">{formatPaise(b.total)}</span>
+              )}
               <span className="text-sm text-muted-foreground tabular-nums">
                 {dateFmt.format(new Date(b.createdAt))}
               </span>

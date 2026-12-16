@@ -17,6 +17,8 @@ export default async function BillsPage() {
     createdAt: r.createdAt.toISOString(),
     fileId: r.fileId,
     fileName: r.fileName,
+    vendorName: r.vendorName,
+    total: r.total,
   }));
 
   return (
