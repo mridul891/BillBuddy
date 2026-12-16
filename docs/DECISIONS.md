@@ -44,6 +44,11 @@ How to use it:
 | 2026-12-14 | Worker: process-upload, extract-bill (stub), build-download, sweep-uploads, all tracked in `jobs`               | D35-D38    |
 | 2026-12-14 | Web: sign, bills, file URL, downloads and jobs routes; `/app` upload with progress, list with polling           | D34, D37   |
 | 2026-12-14 | Integration tests on real Postgres, Redis and SeaweedFS (103 tests in total); CI runs Redis and S3              | D39        |
+| 2026-12-14 | Chose Claude via the Anthropic SDK for extraction (Haiku 5.5 first, Opus 5.5 on escalation)                     | D40        |
+| 2026-12-14 | F4: GST rules in `packages/core`, tests first: GSTIN checksum, totals, tax split, rates, dates (202 tests)      | D41        |
+| 2026-12-14 | `packages/ai`: extraction schema, prompt `extract.v1`, `createExtractor`, cost in millipaise (21 tests)         | D40, D44   |
+| 2026-12-14 | Worker: real `extract-bill` with escalation, duplicate check, daily spend cap, HEIC -> JPEG, 1600 px resize     | D42, D43   |
+| 2026-12-14 | Extraction integration tests with a scripted fake model (no API calls); bills list shows vendor and total       | D42        |
 
 ---
 
@@ -374,3 +379,44 @@ How to use it:
   - CI starts Redis and SeaweedFS with `docker compose up -d redis s3` (SeaweedFS needs its config file mounted, which service containers can't do before checkout).
 - **Why:** The guarantees under test (signed-header enforcement, retries, backoff, idempotent enqueues, cascade rules) belong to the real systems; mocks would have passed while the real store or queue behaved differently.
 - **Trade-offs:** `bun run test` needs Docker running. Retry tests use a 300 ms fixed backoff instead of production's exponential 2 s / 4 s.
+
+### D40. Claude through the Anthropic SDK for extraction (supersedes the PRD's "Vercel AI SDK")
+
+- **Context:** The PRD named the Vercel AI SDK with an unnamed "cheap" and "strong" vision model. Before building F3 we compared Claude and Gemini (Gemini has a free tier, but on it Google may use the submitted data to improve its products, which doesn't fit bills full of business details). The owner chose Claude.
+- **Decision:** `packages/ai` calls Claude with the official `@anthropic-ai/sdk`. Cheap tier: `claude-haiku-5-5` (effort medium). Strong tier: `claude-opus-5-5` (effort medium) with server-side fallbacks, so an overloaded Opus is served by another model instead of failing; the model that actually answered is what gets logged. Output is a Zod schema through structured outputs (`messages.parse` + `zodOutputFormat`), then re-checked with `safeParse`. The worker gets the call as `Deps.extractBill`, so tests inject a fake.
+- **Why:** One provider and its own SDK means features land on day one (structured outputs, fallbacks, per-model usage in `usage.iterations`) without waiting for an adapter. Structured outputs make the answer match the schema by construction; we still validate because the schema's min/max are checked client-side. Haiku is ~40x cheaper than Opus per token, so the cheap pass keeps the PRD's "< Rs 1 per bill" target even with some escalations.
+- **Alternatives:** Vercel AI SDK (one more layer, and provider-agnostic code we don't need yet); Gemini free tier (no cost, but the data-use terms); one strong model for everything (simpler, ~40x the cost).
+- **Trade-offs:** Switching providers later means rewriting `extract.ts` (about 150 lines; the schema, prompt and worker stay). Claude doesn't take HEIC, so the worker converts it (D43). The ask-your-books agent (F10) can still choose its own SDK when we get there.
+
+### D41. GST rules as pure functions; the model copies, code checks
+
+- **Context:** F4: GSTIN, totals, tax split and dates must be validated in code, not trusted from the model.
+- **Decision:** `packages/core` (tests first, 202 tests):
+  - `gstin.ts`: format, state code (01-38, 97, 99) and the mod-36 check character (verified on GSTN's published sample), in that order; `normalizeGstin` uppercases and strips spaces and dashes.
+  - `extraction.ts`: the model's answer (`billExtractionSchema`) has amounts as printed strings; `normalizeExtraction` turns them into paise and basis points and records `UNREADABLE_*` issues instead of guessing.
+  - `validation.ts`: items = subtotal and subtotal + taxes = total within Rs 1; CGST = SGST within 1 paisa; IGST never mixed with CGST/SGST; intra- vs inter-state checked against the workspace's state (only when the GSTIN is valid and the state is known); known GST rates only; date not in the future and at most 18 months old; tax without a GSTIN flagged. All tolerances live in `gst-config.ts`.
+  - `shouldEscalate` (any issue except a duplicate, or a key field under 0.7 confidence) and `decideStatus` (`ready` only with no issues and confident key fields).
+- **Why:** The prompt tells the model to copy what's printed and never correct the arithmetic, so a bill that doesn't add up is caught here instead of silently "fixed". Strings from the model are parsed exactly (D5), never through floats.
+- **Alternatives:** Ask the model to also validate (it would rationalise wrong numbers); hard-fail on any issue (loses the reading the reviewer needs).
+- **Trade-offs:** The 18-month rule and the rate list are judgement calls kept in one config file. A gst-tester subagent added 71 edge-case tests and found two gaps (an unreadable rate passing silently; tax that can't be checked with no items or subtotal), both fixed with new issue codes.
+
+### D42. `extract-bill`: escalate once, log every call, re-use paid answers on retry
+
+- **Decision:** For a `processing` bill with a verified file: check the spend cap, read the bytes, call the cheap model, normalize, validate, check duplicates (same seller GSTIN + invoice number elsewhere in the workspace). If the cheap answer is unusable or `shouldEscalate`, call the strong model once and keep its reading if it gave one. Save fields, items, issues and status in one transaction guarded by `status = processing`. Every call writes an `extraction_runs` row: tokens, cost, latency, the served model, and either the parsed answer (`raw_output = {tier, output}`) or a short error code. Retryable API errors (connection, 408/409/429, 5xx) throw so BullMQ retries; anything else is a `PermanentJobError` and the bill fails with a fixed message. When both models fail to give an answer, the bill goes to review as `EXTRACTION_FAILED` for manual entry.
+- **Why the re-use:** a retry after the strong call times out would otherwise pay for the cheap call again. Before calling a tier, the processor looks for a successful run for this bill, tier and prompt version and uses it. With the status guard, a duplicate job is a no-op and a retry costs only the call that failed.
+- **Why save a failing reading:** the review screen (F5) needs the values to correct; `validation_errors` says what to look at.
+- **Alternatives:** Escalate in a separate job (more moving parts for one extra call); keep retrying the strong model on bad totals (costs more without new information).
+- **Trade-offs:** `raw_output` holds the extracted bill (it's in our own DB, like the bill row itself; it never goes to logs). A misread GSTIN longer than 15 characters isn't stored in `vendor_gstin`; its issue is.
+- **Tests:** 13 integration cases against real Postgres, Redis and S3 with a scripted fake model (`test/fake-extractor.ts`): clean bill, escalation, review on a mismatch, refusal, both refusing, duplicate, spend cap (before the first call and before escalation), India-day boundary, retry with re-use, permanent error, idempotent skip.
+
+### D43. Daily spend cap per India day; images converted and resized in the worker
+
+- **Spend cap:** before each call, sum today's `extraction_runs.cost_millipaise` for the workspace, where "today" starts at midnight `Asia/Kolkata`, and compare with `daily_llm_budget_paise * 1000`. Over the cap the bill goes to review as `SPEND_CAP_REACHED` (with the cheap reading if there was one) instead of calling the model. "Today" for date validation is also the India date. Why: users think in India days; a UTC day would reset at 05:30. A soft cap (checked before each call, so one call can overshoot) needs no locking.
+- **Images:** HEIC is converted with `heic-convert` (pure JS, works on Railway without system libraries); every image goes through `sharp` (EXIF rotate, fit inside 1600 px, JPEG quality 88). PDFs go as-is as document blocks, which Claude reads as text plus page images. Why: Claude doesn't accept HEIC, and 1600 px is the PRD's cost rule; phone photos are 3-4x that.
+- **Trade-offs:** The cap is per workspace, not global; a global ceiling belongs in the Anthropic Console's spend limit. An image that passes the magic-byte check but won't decode fails permanently with "Couldn't open this image".
+
+### D44. LLM cost from token usage at a fixed exchange rate
+
+- **Decision:** `models.ts` holds per-model USD prices per million tokens and `USD_TO_INR = 88`. `costMillipaise` prices input, output, cache writes (1.25x input) and cache reads (0.1x), and uses `usage.iterations` when a fallback served part of the call. An unknown model is priced as the strong tier.
+- **Why:** The spend cap and the admin metrics (F12) need a number at the moment of the call; the invoice arrives a month later. Pricing an unknown model high errs toward stopping early.
+- **Trade-offs:** The rupee figure drifts with the exchange rate and with price changes; both are constants to update in one file. It's an estimate for limits and dashboards, not accounting.

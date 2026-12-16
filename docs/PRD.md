@@ -39,7 +39,7 @@ TypeScript everywhere; Python only for `evals/run_eval.py`.
 | Queue/cache   | Redis (Upstash) + BullMQ                                              |
 | Worker        | Node service `apps/worker`                                            |
 | Files         | Cloudflare R2, signed URLs (SeaweedFS locally)                        |
-| LLM           | Vercel AI SDK; cheap vision model first, stronger model on escalation |
+| LLM           | Anthropic SDK: Claude Haiku 5.5 first, Opus 5.5 on escalation (D40)   |
 | Bot           | Telegram Bot API                                                      |
 | Export        | exceljs + @react-pdf/renderer                                         |
 | Observability | Langfuse + Sentry + pino                                              |
@@ -108,7 +108,7 @@ Agent views `v_bills`, `v_bill_items` filtered by `current_setting('app.workspac
 
 ## AI layer
 
-- **Extraction:** one `generateObject` call per bill with a Zod schema; per-field confidence; prompts versioned (`packages/ai/prompts/extract.v1.ts`); escalate once if key-field confidence < 0.7 or validation fails; PDFs with a text layer send text + image.
+- **Extraction:** one structured-output call per bill with a Zod schema (Anthropic SDK `messages.parse`, D40); per-field confidence; prompts versioned (`packages/ai/prompts/extract.v1.ts`); escalate once if key-field confidence < 0.7 or validation fails; PDFs with a text layer send text + image.
 - **Validation (code only):** GSTIN length/state/check digit; items = subtotal and subtotal + taxes = total (+-Rs 1); CGST = SGST intra-state, IGST alone inter-state; date not future and < 18 months old; duplicate vendor GSTIN + invoice no.
 - **Ask your books:** tools `get_schema`, `run_sql`; SELECT only via SQL parser, LIMIT 200, 5 s timeout, restricted role, workspace id set server-side; answer shows SQL + rows; 20 test questions in `evals/agent_questions.json`.
 - **Evals:** ~150 labeled real bills; `run_eval.py` reports field accuracy (normalized exact match), line-item F1, review rate, cost per bill, p50/p95 latency, by model and prompt version.
@@ -141,15 +141,15 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Better Auth with workspaces (F1): Google only (needs OAuth keys to test by hand)
 - [x] Landing, sign-in, app shell, 404 and error pages
 - [x] Signed upload to R2, files + bills rows, extract-bill job (extraction itself is the next item)
-- [ ] Extraction with Zod schema; extraction_runs logging
-- [ ] GST validation in packages/core with unit tests
+- [x] Extraction with Zod schema; extraction_runs logging (also escalation, duplicate check and spend cap, D41-D43)
+- [x] GST validation in packages/core with unit tests
 - [ ] Bills list + review screen
 - [ ] Deployed: Vercel + Railway/Fly, Neon, Upstash
 - [ ] Start collecting real bills for labeling
 
 ### Week 2 (Dec 16-22): AI and backend depth
 
-- [ ] Escalation, duplicate detection, spend cap
+- [x] Escalation, duplicate detection, spend cap (built with extraction in Week 1)
 - [ ] Label 150 bills; first run_eval.py results
 - [ ] Bank CSV parsers + reconciliation job
 - [ ] Ask-your-books agent with guardrails; 20 test questions

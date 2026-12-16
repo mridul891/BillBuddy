@@ -62,6 +62,19 @@ For Cloudflare R2:
 
 5. Optional: a lifecycle rule deleting `ws/*/downloads/` after 2 days, as a backstop to the sweep.
 
+### Bill extraction (Claude)
+
+The worker reads each bill with Claude Haiku 5.5 and re-reads it once with Claude Opus 5.5 when
+Haiku is unsure or the GST checks fail (D40-D42). Give the worker credentials one of two ways:
+
+```bash
+ant auth login   # browser sign-in to a Claude Console account, picked up by the SDK
+```
+
+or set `ANTHROPIC_API_KEY` in `.env` (and on Railway). Each workspace has a daily AI budget
+(`workspaces.daily_llm_budget_paise`, default Rs 50); past it, new bills wait in review. Tests use
+a scripted fake model, so `bun run test` never calls the API or costs money.
+
 ## Claude Code in this repo
 
 | What           | Where                         | Use                                                                                                  |

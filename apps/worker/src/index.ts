@@ -1,3 +1,4 @@
+import { createExtractor } from "@billbuddy/ai";
 import { createDb } from "@billbuddy/db";
 import { createProducer, createRedis, QUEUES } from "@billbuddy/queue";
 import { createStorage } from "@billbuddy/storage";
@@ -13,6 +14,8 @@ const deps: Deps = {
   db: createDb(env.DATABASE_URL),
   storage: createStorage(storageConfig(env)),
   producer: createProducer(connection),
+  // The SDK finds credentials itself: ANTHROPIC_API_KEY (production) or an `ant auth login` profile.
+  extractBill: createExtractor(),
 };
 
 const workers = startWorkers(deps, connection);
