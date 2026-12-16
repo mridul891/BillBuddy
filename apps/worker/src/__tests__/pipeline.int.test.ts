@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Deps } from "../deps";
 import { createSweepUploads } from "../processors/sweep-uploads";
 import { startWorkers } from "../workers";
+import { fakeExtractor } from "../../test/fake-extractor";
 import {
   workerTestDatabaseUrl,
   workerTestRedisUrl,
@@ -20,7 +21,13 @@ import {
 // worker running on the same Redis never sees these jobs.
 const prefix = `test-${crypto.randomUUID().slice(0, 8)}`;
 const connection = createRedis(workerTestRedisUrl());
+// Extraction itself is covered in extract-bill.int.test.ts; here the model always refuses, which
+// is enough to see the bill leave `processing` without a network call.
+const fake = fakeExtractor();
+fake.reply("cheap", "refusal");
+fake.reply("strong", "refusal");
 const deps: Deps = {
+  extractBill: fake.extractBill,
   db: createDb(workerTestDatabaseUrl(), { max: 5 }),
   storage: createStorage(workerTestStorageConfig()),
   // Short fixed backoff keeps retry tests fast; production uses exponential 2 s / 4 s.
@@ -145,8 +152,8 @@ describe("process-upload", () => {
       return row?.status === "succeeded" && row;
     });
     expect(job.result).toEqual({ extractJobId: extract.id });
-    // Extraction is still a stub, so the bill stays processing.
-    expect((await billRow(billId)).status).toBe("processing");
+    // The (fake) model couldn't read it, so the bill waits for a person.
+    expect((await billRow(billId)).status).toBe("needs_review");
   });
 
   it("running the same job again is a no-op (idempotent)", async () => {
