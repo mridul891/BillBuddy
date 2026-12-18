@@ -29,22 +29,22 @@ BillBuddy turns bill photos and PDFs into clean, GST-checked bookkeeping data, s
 
 TypeScript everywhere; Python only for `evals/run_eval.py`.
 
-| Layer         | Choice                                                                |
-| ------------- | --------------------------------------------------------------------- |
-| Monorepo      | Bun workspaces + Turborepo                                            |
-| Web + API     | Next.js 15 App Router (Route Handlers + Server Actions)               |
-| UI            | Tailwind, shadcn/ui, TanStack Table, Recharts                         |
-| Auth          | Better Auth                                                           |
-| DB            | PostgreSQL (Neon) + Drizzle, pgvector, pg_trgm                        |
-| Queue/cache   | Redis (Upstash) + BullMQ                                              |
-| Worker        | Node service `apps/worker`                                            |
-| Files         | Cloudflare R2, signed URLs (SeaweedFS locally)                        |
-| LLM           | Anthropic SDK: Claude Haiku 5.5 first, Opus 5.5 on escalation (D40)   |
-| Bot           | Telegram Bot API                                                      |
-| Export        | exceljs + @react-pdf/renderer                                         |
-| Observability | Langfuse + Sentry + pino                                              |
-| Tests         | Vitest, Playwright (one happy path)                                   |
-| Deploy        | Vercel (web), Railway/Fly (worker), GitHub Actions CI                 |
+| Layer         | Choice                                                              |
+| ------------- | ------------------------------------------------------------------- |
+| Monorepo      | Bun workspaces + Turborepo                                          |
+| Web + API     | Next.js 15 App Router (Route Handlers + Server Actions)             |
+| UI            | Tailwind, shadcn/ui, TanStack Table, Recharts                       |
+| Auth          | Better Auth                                                         |
+| DB            | PostgreSQL (Neon) + Drizzle, pgvector, pg_trgm                      |
+| Queue/cache   | Redis (Railway, D49) + BullMQ                                       |
+| Worker        | Node service `apps/worker`                                          |
+| Files         | Cloudflare R2, signed URLs (SeaweedFS locally)                      |
+| LLM           | Anthropic SDK: Claude Haiku 5.5 first, Opus 5.5 on escalation (D40) |
+| Bot           | Telegram Bot API                                                    |
+| Export        | exceljs + @react-pdf/renderer                                       |
+| Observability | Langfuse + Sentry + pino                                            |
+| Tests         | Vitest, Playwright (one happy path)                                 |
+| Deploy        | Vercel (web), Railway (worker), GitHub Actions CI (D49)             |
 
 ## Features
 
@@ -144,7 +144,7 @@ Cost: skip duplicate hashes; resize to 1600 px; cheap model first; daily spend c
 - [x] Extraction with Zod schema; extraction_runs logging (also escalation, duplicate check and spend cap, D41-D43)
 - [x] GST validation in packages/core with unit tests
 - [x] Bills list + review screen (F5, F6: D45-D47)
-- [ ] Deployed: Vercel + Railway/Fly, Neon, Upstash
+- [ ] Deployed: Vercel + Railway (worker, Redis), Neon, R2 (config and docs ready: D48-D50)
 - [ ] Start collecting real bills for labeling
 
 ### Week 2 (Dec 16-22): AI and backend depth
