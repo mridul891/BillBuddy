@@ -37,3 +37,18 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+
+  # The worker deploys to Railway as a Docker image (apps/worker/Dockerfile). Build it here so a
+  # broken install or Dockerfile fails the PR, not the deploy. Railway builds its own copy.
+  worker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/worker/Dockerfile -t billbuddy-worker .
+      # The image must at least load its code: tsx resolves every import, then config parsing
+      # fails on the missing env. "Invalid input" from Zod proves it got that far.
+      - name: Smoke-start the worker
+        run: |
+          out=$(docker run --rm billbuddy-worker 2>&1 || true)
+          echo "$out" | tail -20
+          echo "$out" | grep -q "DATABASE_URL"

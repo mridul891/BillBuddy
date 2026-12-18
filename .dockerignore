@@ -1,0 +1,19 @@
+# Build context for apps/worker/Dockerfile (context = repo root). Keep secrets and local
+# build output out of the image; the image installs its own node_modules for Linux.
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.taste-skill
+.env
+.env.*
+!.env.example
+evals
+docs
+docker
+**/.DS_Store
