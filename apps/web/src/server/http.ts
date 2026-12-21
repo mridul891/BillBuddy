@@ -1,5 +1,5 @@
 import "server-only";
-import { DomainError, toHttpStatus } from "@billbuddy/core";
+import { DomainError, toHttpStatus, ValidationError } from "@billbuddy/core";
 import { z } from "zod";
 
 type Handler<C> = (req: Request, ctx: C) => Promise<Response>;
@@ -14,8 +14,9 @@ export function handleRoute<C>(handler: Handler<C>): Handler<C> {
       return await handler(req, ctx);
     } catch (err) {
       if (err instanceof DomainError) {
+        const fields = err instanceof ValidationError && err.fields.length ? err.fields : undefined;
         return Response.json(
-          { error: { code: err.code, message: err.message } },
+          { error: { code: err.code, message: err.message, fields } },
           { status: toHttpStatus(err.code) },
         );
       }

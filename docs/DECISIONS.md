@@ -49,6 +49,10 @@ How to use it:
 | 2026-12-14 | `packages/ai`: extraction schema, prompt `extract.v1`, `createExtractor`, cost in millipaise (21 tests)         | D40, D44   |
 | 2026-12-14 | Worker: real `extract-bill` with escalation, duplicate check, daily spend cap, HEIC -> JPEG, 1600 px resize     | D42, D43   |
 | 2026-12-14 | Extraction integration tests with a scripted fake model (no API calls); bills list shows vendor and total       | D42        |
+| 2026-12-16 | F5 core, tests first: edit schema, `normalizeEdit`, `diffBill`, `reviewedStatus`, list query, `indiaToday`      | D45        |
+| 2026-12-16 | F5 API: `GET`/`PATCH /api/bills/:id` with corrections, re-validation, 409 on stale edits; shared duplicate query | D45, D46   |
+| 2026-12-16 | F5 review page: bill beside the form, low-confidence highlights, live sums, accept-as-printed, next bill        | D45, D47   |
+| 2026-12-16 | F6 list: filters in the URL, vendor search, keyset paging, review banner; checked in the browser at 1024 and 375 | D47        |
 
 ---
 
@@ -420,3 +424,41 @@ How to use it:
 - **Decision:** `models.ts` holds per-model USD prices per million tokens and `USD_TO_INR = 88`. `costMillipaise` prices input, output, cache writes (1.25x input) and cache reads (0.1x), and uses `usage.iterations` when a fallback served part of the call. An unknown model is priced as the strong tier.
 - **Why:** The spend cap and the admin metrics (F12) need a number at the moment of the call; the invoice arrives a month later. Pricing an unknown model high errs toward stopping early.
 - **Trade-offs:** The rupee figure drifts with the exchange rate and with price changes; both are constants to update in one file. It's an estimate for limits and dashboards, not accounting.
+
+### D45. A person's edit goes through the same rules as the model's reading
+
+- **Context:** F5: the review form must save corrections and re-check the bill. A bill can also fail a check because the printed bill itself is wrong (a shop's arithmetic slip), and it would then sit in review forever.
+- **Decision:**
+  - The form sends the same shape the model returns (amounts as typed strings). `normalizeEdit` reuses `normalizeExtraction`, so typed and extracted values are parsed by one function. Values that don't parse are field errors (400 with `fields`), never stored as null.
+  - The server re-runs `validateBill` and the duplicate check, then `reviewedStatus`: `ready` when every check passes, else `needs_review`.
+  - **Accept as printed:** the person can confirm the bill is right as printed. It becomes `ready`, the failing checks stay in `validation_errors` (so the CA export can flag them), and the override is a `corrections` row (`acceptedAsPrinted`, with the failing codes).
+  - `diffBill` writes one `corrections` row per changed field (`total`, `items.2.amount`, a whole line when added or removed), with the user's id. Old and new values are stored as paise.
+  - After a save, confidence is set to 1 for every field: a person checked them. The model's original confidence stays in `extraction_runs.raw_output`.
+- **Why:** One parser and one rulebook means the review screen can't let through what extraction would flag, and validation is never loosened to clear a bill (CLAUDE.md). The override keeps a human in charge without hiding the problem. Per-field corrections are what the eval set and prompt fixes (Week 2-3) need: which fields the model gets wrong.
+- **Alternatives:** Skip re-validation for human edits (a typo would go straight to the CA); block saving until all checks pass (stuck bills); store one snapshot per save instead of per-field rows (harder to count "how often is `total` wrong").
+- **Trade-offs:** Items are compared by position, so deleting line 1 records every later line as changed. Fine for an audit trail; a smarter diff can come if the numbers need it.
+
+### D46. Edit safety: optimistic locking, still-processing guard, shared duplicate query
+
+- **Decision:**
+  - `PATCH` sends the `updatedAt` the form loaded. The server locks the row (`FOR UPDATE`) and returns 409 if it changed, so two tabs (or a phone and a laptop) can't silently overwrite each other.
+  - A bill still `processing` is refused (409): the worker's save is guarded on `processing`, and a person's edit would be overwritten or race it.
+  - A `failed` bill can be edited, so a bill the model couldn't read can be typed in by hand.
+  - The duplicate lookup moved to `packages/db` (`findDuplicateInvoice`) and `indiaToday` to core; the worker and the web app now share both.
+  - `ValidationError` carries optional `fields`; `handleRoute` returns them, and the form shows each message under its input.
+- **Why:** Optimistic locking needs no lock held while someone types; a stale save is rare and the fix (reload) is obvious. Sharing the query keeps "what counts as a duplicate" in one place.
+- **Alternatives:** Last write wins (silent data loss); a version integer column (needs a migration; `updatedAt` already exists and is set on every write).
+- **Trade-offs:** `updatedAt` is compared at millisecond precision, which is what JS dates carry; every writer of a bill sets it through Drizzle, so the stored value always round-trips.
+
+### D47. Review page and list: URL filters, keyset paging, layout choices
+
+- **Decision:**
+  - **Filters live in the URL** (`/app?status=needs_review&q=kaveri`), so a view can be shared, bookmarked and reloaded. Month means the invoice month, or the upload month in India time for bills not read yet. Vendor search is `ILIKE` with `%` and `_` escaped, served by the existing trigram index.
+  - **Keyset paging** on `(created_at, id)`. The cursor carries `created_at` as Postgres text, because a JS `Date` drops microseconds and could skip or repeat a row. Tested with 55 bills.
+  - **The board adopts new server props during render** instead of remounting (`key`). Remounting on every search keystroke lost the input's focus, found in the browser check. Polling replaces only the first page; "Show more" rows are kept separately and reset when filters change. A poll that was in flight during a filter change is ignored.
+  - **Native `<select>`** for status, category and the form's category: the phone's own picker, no extra dependency. This replaced the planned shadcn Select.
+  - **Item fields use a container query**, so they lay out by the form column's width: narrow beside the bill on desktop, wide on a tablet. The first version used viewport breakpoints and cut values off at 1024 px.
+  - **The bill preview** shows JPG and PNG as an image and PDF in an iframe, from a 5-minute inline link. HEIC gets an "Open the original" link, because only Safari can display it.
+- **Why:** Each choice came from a real constraint: a shareable filtered view, exact paging, focus while typing, and values that stay readable at every width. Checked at 1024 px and 375 px: no horizontal scroll, no tap target under 44 px, no clipped values.
+- **Trade-offs:** HEIC bills can't be compared side by side outside Safari yet; a JPEG preview made by the worker (it already converts HEIC for the model) would fix that. Month filtering on an expression can't use the `(workspace_id, invoice_date)` index fully; fine at hundreds of bills a month.
+

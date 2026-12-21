@@ -29,9 +29,15 @@ export class DomainError extends Error {
   }
 }
 
+export type FieldError = { field: string; message: string };
+
 export class ValidationError extends DomainError {
-  constructor(message: string) {
+  /** Per-field messages a form can show next to its inputs (empty for whole-request errors). */
+  readonly fields: FieldError[];
+
+  constructor(message: string, fields: FieldError[] = []) {
     super("VALIDATION", message);
+    this.fields = fields;
   }
 }
 

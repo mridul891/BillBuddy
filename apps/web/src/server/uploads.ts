@@ -9,7 +9,7 @@ import {
 import { bills, files, jobs, type Database } from "@billbuddy/db";
 import { QUEUES, type Producer } from "@billbuddy/queue";
 import type { Storage } from "@billbuddy/storage";
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 
 /**
  * Upload, bill and job logic for the route handlers. Every function takes the workspace id
@@ -159,26 +159,6 @@ export async function createBill(
 }
 
 /** Newest bills first, with the file's display name. */
-export async function listBills({ db }: Pick<UploadDeps, "db">, workspaceId: string, limit = 50) {
-  return db
-    .select({
-      id: bills.id,
-      status: bills.status,
-      failureReason: bills.failureReason,
-      vendorName: bills.vendorName,
-      total: bills.total,
-      createdAt: bills.createdAt,
-      fileId: files.id,
-      fileName: files.originalName,
-      mime: files.mime,
-    })
-    .from(bills)
-    .innerJoin(files, eq(files.id, bills.fileId))
-    .where(eq(bills.workspaceId, workspaceId))
-    .orderBy(desc(bills.createdAt))
-    .limit(limit);
-}
-
 /** Single-file retrieval is a 5-minute signed GET, no queue: storage serves the bytes directly. */
 export async function fileUrl(
   { db, storage }: Pick<UploadDeps, "db" | "storage">,
