@@ -14,45 +14,49 @@ How to use it:
 
 ## Build log
 
-| Date       | Step                                                                                                            | Decisions  |
-| ---------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
-| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                          | -          |
-| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo              | D1, D2, D4 |
-| 2026-12-09 | Raised Node from 20 to 22                                                                                       | D3         |
-| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                               | D5, D6     |
-| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                                 | D7         |
-| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B               | D8         |
-| 2026-12-09 | Switched package manager from pnpm to Bun                                                                       | D9         |
-| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                                 | D10        |
-| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                                      | -          |
-| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                                      | -          |
-| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                           | D11, D12   |
-| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                                   | -          |
-| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL                   | D13-D18    |
-| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages         | D19-D25    |
-| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                                      | D24        |
-| 2026-12-10 | Sign-in is Google only: email/password removed, sign-up page deleted, tests use Better Auth `testUtils`         | D26        |
-| 2026-12-10 | Installed 5 design skill packs (gitignored, pinned in `skills-lock.json`)                                       | D28        |
-| 2026-12-10 | Motion tokens + entrance/dropdown/press animations in `packages/ui`                                             | D27        |
-| 2026-12-10 | Pages: landing (live bill demo), Google sign-in, app shell with avatar menu, bills empty state, 404, error      | D28, D29   |
-| 2026-12-10 | Three parallel reviews (interface, motion, viewport) and their fixes                                            | D31        |
-| 2026-12-10 | Restyled landing, sign-in and 404 after autosend.com: paper ground, hairline panels, serif display              | D30        |
-| 2026-12-10 | Fonts: Space Grotesk headings/buttons + DM Sans body, app-wide, after notyetlaunched.xyz                        | D32        |
-| 2026-12-10 | Landing #02 rebuilt as a stageshow bento (hero checks tile, stat, component, object, collection)                | D33        |
-| 2026-12-14 | F2: core upload rules test-first (magic bytes, 10 MB, sha256, months); `@billbuddy/storage`, `@billbuddy/queue` | D34, D39   |
-| 2026-12-14 | Migration 0002: `files.status`, `files.original_name`, `jobs` table (generated, applied to test DBs)            | D36, D37   |
-| 2026-12-14 | Worker: process-upload, extract-bill (stub), build-download, sweep-uploads, all tracked in `jobs`               | D35-D38    |
-| 2026-12-14 | Web: sign, bills, file URL, downloads and jobs routes; `/app` upload with progress, list with polling           | D34, D37   |
-| 2026-12-14 | Integration tests on real Postgres, Redis and SeaweedFS (103 tests in total); CI runs Redis and S3              | D39        |
-| 2026-12-14 | Chose Claude via the Anthropic SDK for extraction (Haiku 5.5 first, Opus 5.5 on escalation)                     | D40        |
-| 2026-12-14 | F4: GST rules in `packages/core`, tests first: GSTIN checksum, totals, tax split, rates, dates (202 tests)      | D41        |
-| 2026-12-14 | `packages/ai`: extraction schema, prompt `extract.v1`, `createExtractor`, cost in millipaise (21 tests)         | D40, D44   |
-| 2026-12-14 | Worker: real `extract-bill` with escalation, duplicate check, daily spend cap, HEIC -> JPEG, 1600 px resize     | D42, D43   |
-| 2026-12-14 | Extraction integration tests with a scripted fake model (no API calls); bills list shows vendor and total       | D42        |
-| 2026-12-16 | F5 core, tests first: edit schema, `normalizeEdit`, `diffBill`, `reviewedStatus`, list query, `indiaToday`      | D45        |
+| Date       | Step                                                                                                             | Decisions  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
+| 2026-12-09 | Added Claude Code config (settings, hooks, skills, agents), CI workflow and MCP config                           | -          |
+| 2026-12-09 | Scaffolded monorepo: `apps/web`, `apps/worker`, `packages/{core,db,ai,ui}` wired through Turborepo               | D1, D2, D4 |
+| 2026-12-09 | Raised Node from 20 to 22                                                                                        | D3         |
+| 2026-12-09 | `packages/core`: paise money utils + typed errors, tests written first (24 tests)                                | D5, D6     |
+| 2026-12-09 | `apps/worker`: BullMQ worker with stub `extract-bill` processor                                                  | D7         |
+| 2026-12-09 | `packages/ui`: shadcn/ui set up in the shared package; trimmed home page JS from 80.9 kB to 127 B                | D8         |
+| 2026-12-09 | Switched package manager from pnpm to Bun                                                                        | D9         |
+| 2026-12-09 | Applied the "Tiesen" tweakcn theme; Geist fonts via `next/font`                                                  | D10        |
+| 2026-12-09 | `git init`, first commit, pushed to GitHub                                                                       | -          |
+| 2026-12-10 | CI green on GitHub (lint, typecheck, test)                                                                       | -          |
+| 2026-12-10 | Local infra up: Postgres + pgvector, Redis, S3 storage. Replaced MinIO with SeaweedFS                            | D11, D12   |
+| 2026-12-10 | Started this decision log (docs/DECISIONS.md)                                                                    | -          |
+| 2026-12-10 | Drizzle schema (11 tables) + 2 migrations applied locally; FK rules and cascade tested in SQL                    | D13-D18    |
+| 2026-12-10 | F1: Better Auth (email; Google when keys set), workspace per user, session-scoped API, sign-in/up pages          | D19-D25    |
+| 2026-12-10 | Web DB tests on a separate `billbuddy_test` database; CI now runs Postgres                                       | D24        |
+| 2026-12-10 | Sign-in is Google only: email/password removed, sign-up page deleted, tests use Better Auth `testUtils`          | D26        |
+| 2026-12-10 | Installed 5 design skill packs (gitignored, pinned in `skills-lock.json`)                                        | D28        |
+| 2026-12-10 | Motion tokens + entrance/dropdown/press animations in `packages/ui`                                              | D27        |
+| 2026-12-10 | Pages: landing (live bill demo), Google sign-in, app shell with avatar menu, bills empty state, 404, error       | D28, D29   |
+| 2026-12-10 | Three parallel reviews (interface, motion, viewport) and their fixes                                             | D31        |
+| 2026-12-10 | Restyled landing, sign-in and 404 after autosend.com: paper ground, hairline panels, serif display               | D30        |
+| 2026-12-10 | Fonts: Space Grotesk headings/buttons + DM Sans body, app-wide, after notyetlaunched.xyz                         | D32        |
+| 2026-12-10 | Landing #02 rebuilt as a stageshow bento (hero checks tile, stat, component, object, collection)                 | D33        |
+| 2026-12-14 | F2: core upload rules test-first (magic bytes, 10 MB, sha256, months); `@billbuddy/storage`, `@billbuddy/queue`  | D34, D39   |
+| 2026-12-14 | Migration 0002: `files.status`, `files.original_name`, `jobs` table (generated, applied to test DBs)             | D36, D37   |
+| 2026-12-14 | Worker: process-upload, extract-bill (stub), build-download, sweep-uploads, all tracked in `jobs`                | D35-D38    |
+| 2026-12-14 | Web: sign, bills, file URL, downloads and jobs routes; `/app` upload with progress, list with polling            | D34, D37   |
+| 2026-12-14 | Integration tests on real Postgres, Redis and SeaweedFS (103 tests in total); CI runs Redis and S3               | D39        |
+| 2026-12-14 | Chose Claude via the Anthropic SDK for extraction (Haiku 5.5 first, Opus 5.5 on escalation)                      | D40        |
+| 2026-12-14 | F4: GST rules in `packages/core`, tests first: GSTIN checksum, totals, tax split, rates, dates (202 tests)       | D41        |
+| 2026-12-14 | `packages/ai`: extraction schema, prompt `extract.v1`, `createExtractor`, cost in millipaise (21 tests)          | D40, D44   |
+| 2026-12-14 | Worker: real `extract-bill` with escalation, duplicate check, daily spend cap, HEIC -> JPEG, 1600 px resize      | D42, D43   |
+| 2026-12-14 | Extraction integration tests with a scripted fake model (no API calls); bills list shows vendor and total        | D42        |
+| 2026-12-16 | F5 core, tests first: edit schema, `normalizeEdit`, `diffBill`, `reviewedStatus`, list query, `indiaToday`       | D45        |
 | 2026-12-16 | F5 API: `GET`/`PATCH /api/bills/:id` with corrections, re-validation, 409 on stale edits; shared duplicate query | D45, D46   |
-| 2026-12-16 | F5 review page: bill beside the form, low-confidence highlights, live sums, accept-as-printed, next bill        | D45, D47   |
+| 2026-12-16 | F5 review page: bill beside the form, low-confidence highlights, live sums, accept-as-printed, next bill         | D45, D47   |
 | 2026-12-16 | F6 list: filters in the URL, vendor search, keyset paging, review banner; checked in the browser at 1024 and 375 | D47        |
+| 2026-12-18 | Deploy plan on free tiers: Vercel Hobby, Neon Free, Railway (worker + Redis), R2; Vercel chosen over Workers     | D49        |
+| 2026-12-18 | DB client: no prepared statements behind Neon's pooler, idle connections closed after 20 s; small pool on Vercel | D48        |
+| 2026-12-18 | Worker Dockerfile + `railway.json` (migrations as the pre-deploy step); CI builds and smoke-starts the image     | D50        |
+| 2026-12-18 | README Deploy section: per-service steps and env table                                                           | D48-D50    |
 
 ---
 
@@ -462,3 +466,29 @@ How to use it:
 - **Why:** Each choice came from a real constraint: a shareable filtered view, exact paging, focus while typing, and values that stay readable at every width. Checked at 1024 px and 375 px: no horizontal scroll, no tap target under 44 px, no clipped values.
 - **Trade-offs:** HEIC bills can't be compared side by side outside Safari yet; a JPEG preview made by the worker (it already converts HEIC for the model) would fix that. Month filtering on an expression can't use the `(workspace_id, invoice_date)` index fully; fine at hundreds of bills a month.
 
+### D48. Database connections for Neon: pooler-safe, idle-closing
+
+- **Context:** Neon Free gives 100 compute-hours a month and suspends the database after 5 idle minutes, but only when no connection is open. Vercel functions open their own pools, many at once. The worker is one long-lived process.
+- **Decision:**
+  - `connectionOptions()` in `packages/db/src/client.ts` (unit-tested): `prepare: false` when the URL is a transaction pooler (Neon's `-pooler` host or `pgbouncer=true`), `idle_timeout: 20` always.
+  - The web app uses the **pooled** URL with a pool of 3 on Vercel (10 elsewhere). The worker uses the **direct** URL.
+  - Migrations run from the worker image (`src/migrate.ts`) on the direct URL as Railway's pre-deploy command, before the new worker starts.
+- **Why:** A transaction pooler hands each transaction to any server connection, so a statement prepared on one isn't there on the next (random "prepared statement does not exist" errors). Without an idle timeout the worker would hold connections forever and Neon would never suspend, burning the 100 hours in about four days. Migrating before start means new code never runs against an old schema, and a failed migration stops the deploy while the old worker keeps running.
+- **Alternatives:** Neon's serverless HTTP driver on Vercel (a second driver and query path to test); migrating at worker start (a crash loop if it fails, and two replicas would race); migrating from the Vercel build (a preview build would migrate the production database).
+- **Trade-offs:** The first query after a suspend waits for Neon to wake (a few hundred ms). With the worker's queue polling, the database can still wake often; watch compute-hours in the first week.
+
+### D49. Free-tier hosting: Vercel, Neon, Railway (worker + Redis), R2 (supersedes the PRD's Upstash)
+
+- **Context:** The owner wants to launch on free plans. Pricing fetched 2026-12-17. Cloudflare Workers (with OpenNext) was considered instead of Vercel.
+- **Decision:** Vercel Hobby for web in `sin1`, Neon Free in Singapore, Railway Free for the worker plus Railway's Redis in the same project, Cloudflare R2 for files.
+- **Why Vercel over Workers:** Next.js runs on Vercel with no code changes. The Workers free plan allows 10 ms of CPU per request; server rendering plus Better Auth plus Zod would hit it, and OpenNext needs a per-request DB client instead of our shared pool. Revisit when the app charges users (Workers Paid is cheap at scale) or if Vercel Hobby's non-commercial terms start to matter.
+- **Why Railway Redis over Upstash:** BullMQ polls Redis constantly even when idle; on Upstash's free 500K commands a month that is likely to run out (an estimate, not measured). Railway Redis is a container billed by resources from the same $5 credit, with no command count, and the worker reaches it on the private network.
+- **Why Singapore:** Neon has no India region. Each page makes several queries, so the functions sit next to the database rather than next to the user.
+- **Trade-offs:** Vercel reaches Redis over Railway's public TCP proxy (small egress cost, a password-protected port on the internet). Railway Free is 0.5 GB RAM per service, tight for `sharp` on large photos. Hobby is for non-commercial use; moving to Pro ($20/month) is needed before charging.
+
+### D50. Worker image: Node with Bun as the installer; CI builds it
+
+- **Decision:** `apps/worker/Dockerfile` starts from `node:22-bookworm-slim`, copies the Bun binary from `oven/bun:1.4.3`, installs only the worker's workspace graph (`bun install --frozen-lockfile --filter @billbuddy/worker`, dev dependencies included because the worker runs TypeScript through tsx, D2), and starts with `node --import tsx src/index.ts`. The build context is the repo root (`.dockerignore` keeps `.env`, `.git`, docs and evals out). A CI job builds the image and checks that it gets as far as env validation.
+- **Why:** Same runtime as local and tests (D9). Running `node` directly, not through a package script, lets Railway's SIGTERM reach the worker so running jobs finish (D7). Building in CI catches a broken Dockerfile or lockfile on the PR, not at deploy.
+- **Alternatives:** Railway's Railpack auto-build (less control over Bun + Node in a workspace); bundling the worker to plain JS (D2's deferred option: smaller image, one more build step).
+- **Trade-offs:** The image carries dev dependencies. Docker Desktop wasn't installed on the dev machine when this was written, so the first build ran in CI.

@@ -75,6 +75,47 @@ or set `ANTHROPIC_API_KEY` in `.env` (and on Railway). Each workspace has a dail
 (`workspaces.daily_llm_budget_paise`, default Rs 50); past it, new bills wait in review. Tests use
 a scripted fake model, so `bun run test` never calls the API or costs money.
 
+## Deploy
+
+Free tiers only (D48-D50): **Vercel Hobby** (web), **Neon Free** (Postgres), **Railway** (worker +
+Redis), **Cloudflare R2** (bills). Neon has no India region, so the database is in Singapore and
+the Vercel functions run next to it (`apps/web/vercel.json`, `sin1`).
+
+| Variable                                                                                 | Vercel (web)                 | Railway (worker)                          |
+| ---------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------- |
+| `DATABASE_URL`                                                                           | Neon **pooled** URL          | Neon **direct** URL                       |
+| `REDIS_URL`                                                                              | Railway Redis **public** URL | `${{Redis.REDIS_URL}}?family=0` (private) |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION=auto` | R2 (same values)             | R2 (same values)                          |
+| `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL` (`https://<domain>`) | yes                          | -                                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                               | yes                          | -                                         |
+| `ANTHROPIC_API_KEY`                                                                      | -                            | yes                                       |
+
+Set secrets in each dashboard, never in the repo. Order:
+
+1. **Neon.** Create a project in `aws-ap-southeast-1` (Singapore). From Connect, copy both URLs:
+   pooled (host has `-pooler`) and direct. The client turns prepared statements off on the pooled
+   URL and closes idle connections after 20 s so the free compute can suspend (D48).
+2. **R2.** Bucket, token and CORS as in [Bill storage](#bill-storage-and-background-jobs), with
+   your Vercel domain in `AllowedOrigins`.
+3. **Railway.** New project -> Deploy from GitHub repo. Then add a database -> Redis.
+   - Worker service settings: Root Directory stays `/` (the worker imports workspace packages);
+     Config file path `/apps/worker/railway.json`. It builds `apps/worker/Dockerfile`, runs
+     migrations as the pre-deploy step (a failed migration stops the deploy and the old worker
+     keeps running), then starts the worker.
+   - Redis service -> Settings -> Networking: enable the public TCP proxy and copy
+     `REDIS_PUBLIC_URL` for Vercel. `?family=0` lets ioredis use Railway's IPv6 private network.
+4. **Vercel.** Import the repo, Root Directory `apps/web`, framework Next.js (it installs with Bun
+   from `bun.lock`). Add the variables for **Production and Preview** before the first build:
+   `env.ts` validates them during `next build`.
+5. **Google.** Add `https://<domain>/api/auth/callback/google` as a redirect URI. While the consent
+   screen is in Testing, only listed test users can sign in. Preview deployments can't sign in
+   (their URLs aren't registered redirect URIs).
+6. **Anthropic.** Set a monthly spend limit in the Console; the per-workspace cap (D43) is not a
+   global ceiling.
+
+Check: `GET /api/health` on the domain, sign in, upload one bill (one real Claude call), watch it
+reach Ready or Review. The worker log on Railway shows job ids only.
+
 ## Claude Code in this repo
 
 | What           | Where                         | Use                                                                                                  |
